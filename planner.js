@@ -183,12 +183,16 @@ async function renderDriver(encoded){
 // Real directions stay with the driver's own phone (venue name tap).
 let driverState=null;
 async function geocodeStop(s){
- for(const q of [s[4],s[1],s[1]&&s[1]+' Melbourne'].filter(Boolean)){
-  const key='geocode-'+q.toLowerCase();let hit=null;try{hit=JSON.parse(localStorage.getItem(key));}catch{}
+ const queries=[s[4],s[1],s[1]&&s[1]+' Melbourne'];
+ if(/\bbase\b/i.test(s[1]||''))queries.push('Encore Event Technologies');
+ for(const q of queries.filter(Boolean)){
+  const key='geocode2-'+q.toLowerCase();let hit=null;try{hit=JSON.parse(localStorage.getItem(key));}catch{}
   if(Array.isArray(hit))return hit;
   try{
-   const data=await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=au&q='+encodeURIComponent(q))).json();
-   if(data.length){hit=[Number(data[0].lat),Number(data[0].lon)];try{localStorage.setItem(key,JSON.stringify(hit));}catch{}return hit;}
+   const data=await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=au&q='+encodeURIComponent(q))).json();
+   // Same state as the rest of the run (Victoria): prefer a Victorian result.
+   const pick=data.find(d=>/Victoria/.test(d.display_name||''))||data[0];
+   if(pick){hit=[Number(pick.lat),Number(pick.lon)];try{localStorage.setItem(key,JSON.stringify(hit));}catch{}return hit;}
   }catch{}
   await new Promise(r=>setTimeout(r,1100)); // Nominatim fair use: 1 request/second
  }

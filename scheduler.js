@@ -385,7 +385,7 @@ ${courierRow(['Product ID','Item Description','Qty','Prep Date','Return Date'].m
 ${items.map(values=>courierRow(values.map(value=>cell(value)),itemWidths,600)).join('')}}`;
 }
 // Driver page payload: the run front page packed into a QR/link. Short keys
-// keep the URL small. Stops are [time, site, detail, contact].
-function driverPayload(title,stops){return {t:String(title||''),s:stops.map(r=>[0,1,2,3].map(i=>String(r[i]??'')))};}
-function parseDriverPayload(value){if(!value||typeof value!=='object'||typeof value.t!=='string'||!Array.isArray(value.s)||!value.s.length)throw Error('Driver link data is not a run.');const stops=value.s.map(r=>{if(!Array.isArray(r)||r.length!==4||r.some(c=>typeof c!=='string'))throw Error('Driver link data is not a run.');return r;});return {title:value.t,stops};}
+// keep the URL small. Stops are [time, site, detail, contact, address].
+function driverPayload(title,stops){return {t:String(title||''),s:stops.map(r=>[0,1,2,3,4].map(i=>String(r[i]??'')))};}
+function parseDriverPayload(value){if(!value||typeof value!=='object'||typeof value.t!=='string'||!Array.isArray(value.s)||!value.s.length)throw Error('Driver link data is not a run.');const stops=value.s.map(r=>{if(!Array.isArray(r)||r.length<4||r.length>5||r.some(c=>typeof c!=='string'))throw Error('Driver link data is not a run.');return [...r,''].slice(0,5);});return {title:value.t,stops};}
 const api={plan,moveStop,breakStop,unlinkStop,mergeStops,dates,resetRange,date,validDate,parse,parseTransferReport,parseTransferCsv,parseXlsx,xlsxSheetRows:sheetRows,xlsxSharedStrings:sharedStrings,xlsxSheetPath:sheetPath,transferBooklet,transferKey,courierSheetData,courierRtf:{create:createCourierRtf},available,allocate,parsePicklist,driverPayload,parseDriverPayload};if(typeof module!=='undefined')module.exports=api;root.MilkRunCore=api;root.MilkRunXlsx={parse:parseXlsx,sheetRows,sharedStrings,sheetPath};root.MilkRunCourierRtf={create:createCourierRtf};})(globalThis);

@@ -164,7 +164,7 @@ function downloadTransferBooklet(pages,date,runVehicle,scheduleTable,crewed=fals
     for(const item of order.items){
      if(item.kit&&item.kit!==kitSeen){kitSeen=item.kit;jobBody.push([{content:'Kit: '+item.kit,colSpan:5,styles:{fontStyle:'bold',fillColor:[232,232,232]}}]);}
      if(!item.kit)kitSeen='';
-     jobBody.push([item.productId,item.itemDescription,item.quantity,item.status,item.transferPo]);
+     jobBody.push([item.productId,item.itemDescription,item.quantity,item.status,item.transferPo].map(c=>/\bkits?\b/i.test(item.itemDescription)?{content:c,styles:{fontStyle:'bold'}}:c));
     }
     doc.autoTable({...tableOptions,startY:y,head:[['Product ID','Item Description','Qty','Status','Transfer/PO']],body:jobBody,theme:'grid',styles:{font:'helvetica',fontSize:10,textColor:[0,0,0],cellPadding:2,overflow:'linebreak',valign:'top',lineColor:[0,0,0],lineWidth:.3},headStyles:{fillColor:[255,255,255],textColor:[0,0,0],fontStyle:'bold'},columnStyles:{0:{cellWidth:32},2:{cellWidth:18},3:{cellWidth:26},4:{cellWidth:32}},rowPageBreak:'avoid'});
     y=doc.lastAutoTable.finalY+5;
@@ -183,8 +183,8 @@ function downloadTransferBooklet(pages,date,runVehicle,scheduleTable,crewed=fals
    for(const item of order.items){
     if(item.kit&&item.kit!==kitSeen){kitSeen=item.kit;itemBody.push([{content:'Kit: '+item.kit,colSpan:5,styles:{fontStyle:'bold',fillColor:[232,232,232]}}]);}
     if(!item.kit)kitSeen='';
-    const cells=[item.productId,item.itemDescription,item.quantity,displayDate(item.date),displayDate(item.returnDate)];
-    itemBody.push(item.picklistOrder?cells.map(c=>({content:c,styles:{fillColor:[255,200,100]}})):cells);
+    const cells=[item.productId,item.itemDescription,item.quantity,displayDate(item.date),displayDate(item.returnDate)],bold=/\bkits?\b/i.test(item.itemDescription);
+    itemBody.push(item.picklistOrder||bold?cells.map(c=>({content:c,styles:{...(item.picklistOrder?{fillColor:[255,200,100]}:{}),...(bold?{fontStyle:'bold'}:{})}})):cells);
    }
    doc.autoTable({...tableOptions,startY:y,head:[['Product ID','Item Description','Qty','Dispatch Date','Return Date']],body:itemBody,theme:'grid',styles:{font:'helvetica',fontSize:10,textColor:[0,0,0],cellPadding:2,overflow:'linebreak',valign:'top',lineColor:[0,0,0],lineWidth:.3},headStyles:{fillColor:[255,255,255],textColor:[0,0,0],fontStyle:'bold'},columnStyles:{0:{cellWidth:32},2:{cellWidth:18},3:{cellWidth:29},4:{cellWidth:29}},rowPageBreak:'avoid'});
    y=doc.lastAutoTable.finalY+5;

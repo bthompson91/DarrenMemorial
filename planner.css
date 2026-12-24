@@ -703,3 +703,4 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .driver-early{font-size:20px;font-weight:700;color:#15803d}.driver-plan{font-weight:400;opacity:.65;font-size:.85em}
 @media (max-width:900px){.driver-right{width:100%}}
 .driver-early.later{color:#555}
+.driver-body{flex:1;min-width:0}.driver-call{margin-left:auto!important}

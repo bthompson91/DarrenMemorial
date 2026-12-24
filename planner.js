@@ -193,7 +193,7 @@ async function geocodeStop(s){
  }
  return null;
 }
-const pinIcon=(i,bg,isDone)=>L.divIcon({className:'driver-pin-wrap',html:`<div class="driver-pin${isDone?' done':''}"${bg?` style="background:${bg}"`:''}>${isDone?'✓':i+1}</div>`,iconSize:[30,30],iconAnchor:[15,15]});
+const pinIcon=(i,bg,isDone,isNext)=>isNext?L.divIcon({className:'driver-pin-wrap',html:'<div class="driver-next-pin">📍</div>',iconSize:[40,40],iconAnchor:[20,36]}):L.divIcon({className:'driver-pin-wrap',html:`<div class="driver-pin${isDone?' done':''}"${bg?` style="background:${bg}"`:''}>${isDone?'✓':i+1}</div>`,iconSize:[30,30],iconAnchor:[15,15]});
 // Loading dock pin editor: search or click to place, drag to the exact dock.
 async function showVenueMap(index){
  const q=S.config.venues[index];if(!q||!window.L)return;
@@ -205,7 +205,7 @@ async function showVenueMap(index){
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri — Source: Esri, OpenStreetMap contributors'}).addTo(map);
  let marker=null;
  const readout=()=>{overlay.querySelector('[data-coords]').textContent=marker?marker.getLatLng().lat.toFixed(6)+', '+marker.getLatLng().lng.toFixed(6):'No pin yet. Click the map or search.';};
- const place=latlng=>{if(marker)marker.setLatLng(latlng);else{marker=L.marker(latlng,{draggable:true}).addTo(map);marker.on('drag',readout);}readout();};
+ const place=latlng=>{if(marker)marker.setLatLng(latlng);else{marker=L.marker(latlng,{draggable:true,icon:L.divIcon({className:'driver-pin-wrap',html:'<div class="driver-next-pin">📍</div>',iconSize:[40,40],iconAnchor:[20,36]})}).addTo(map);marker.on('drag',readout);}readout();};
  // Head start from the venue name (a public place); the dock address often
  // does not geocode, and the pin gets dragged to the dock from there.
  if(hasPin)place([q.lat,q.lng]);else{const found=await geocodeStop(['',q.address||'','','',q.name]);if(found&&document.body.contains(overlay)){map.setView(found,17);place(found);}}
@@ -226,7 +226,7 @@ async function initDriverMap(run,done){
  driverState={map,pins:[],coords:[],route:null,routeIndex:[],truck:null,run,done};
  for(let i=0;i<run.stops.length;i++){
   const coord=C.driverCoords(run.stops[i][6])||await geocodeStop(run.stops[i]);driverState.coords[i]=coord;
-  if(coord){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[i][5])?run.stops[i][5]:'';driverState.pins[i]=L.marker(coord,{icon:pinIcon(i,bg,done.has(i))}).addTo(map);}
+  if(coord){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[i][5])?run.stops[i][5]:'';driverState.pins[i]=L.marker(coord,{icon:pinIcon(i,bg,done.has(i),i===run.stops.findIndex((s,j)=>!done.has(j)))}).addTo(map);}
  }
  const points=driverState.coords.filter(Boolean);
  if(!points.length)return;
@@ -245,25 +245,27 @@ async function initDriverMap(run,done){
   return best;
  });
  map.fitBounds(L.latLngBounds(route).pad(0.08));
- const at=nextStopIndex();
+ const at=truckStopIndex();
  if(at>=0&&driverState.coords[at])driverState.truck=L.marker(driverState.coords[at],{icon:L.divIcon({className:'driver-truck-wrap',html:'<div class="driver-truck">🚚</div>',iconSize:[36,36],iconAnchor:[18,18]}),zIndexOffset:1000}).addTo(map);
 }
+function truckStopIndex(){if(!driverState)return -1;const{run,done,coords}=driverState;for(let i=run.stops.length-1;i>=0;i--)if(done.has(i)&&coords[i])return i;for(let i=0;i<run.stops.length;i++)if(coords[i])return i;return -1;}
 function nextStopIndex(){if(!driverState)return -1;const{run,done,coords}=driverState;for(let i=0;i<run.stops.length;i++)if(!done.has(i)&&coords[i])return i;for(let i=run.stops.length-1;i>=0;i--)if(coords[i])return i;return -1;}
 function updateDriverMap(changed){
  if(!driverState)return;
  const{map,run,done,pins,coords,route,routeIndex,truck}=driverState;
- if(pins[changed]){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[changed][5])?run.stops[changed][5]:'';pins[changed].setIcon(pinIcon(changed,bg,done.has(changed)));}
+ const nextIdx=run.stops.findIndex((s,j)=>!done.has(j));pins.forEach((pin,j)=>{if(pin){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[j][5])?run.stops[j][5]:'';pin.setIcon(pinIcon(j,bg,done.has(j),j===nextIdx));}});
  const target=nextStopIndex();
  // Starts on the whole run; a tick zooms to that stop and the next one only.
  if(done.has(changed)){const pair=[coords[changed],target>=0?coords[target]:null].filter(Boolean);if(pair.length>1)map.flyToBounds(L.latLngBounds(pair).pad(0.25),{maxZoom:16});else if(pair.length)map.flyTo(pair[0],15);}
  else if(route)map.flyToBounds(L.latLngBounds(route).pad(0.08));
- if(!truck||target<0||!coords[target])return;
- const from=truck.getLatLng(),to=L.latLng(coords[target]);
+ const truckAt=truckStopIndex();
+ if(!truck||truckAt<0||!coords[truckAt])return;
+ const from=truck.getLatLng(),to=L.latLng(coords[truckAt]);
  let path=[from,to];
- if(route&&routeIndex[changed]>=0&&routeIndex[target]>=0){
-  const a=Math.min(routeIndex[changed],routeIndex[target]),b=Math.max(routeIndex[changed],routeIndex[target]);
+ if(route&&routeIndex[changed]>=0&&routeIndex[truckAt]>=0&&changed!==truckAt){
+  const a=Math.min(routeIndex[changed],routeIndex[truckAt]),b=Math.max(routeIndex[changed],routeIndex[truckAt]);
   path=route.slice(a,b+1).map(p=>L.latLng(p));
-  if(routeIndex[changed]>routeIndex[target])path.reverse();
+  if(routeIndex[changed]>routeIndex[truckAt])path.reverse();
   path=[from,...path,to];
  }
  const start=performance.now(),duration=1400;

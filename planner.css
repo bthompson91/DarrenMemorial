@@ -695,3 +695,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .driver-stop{align-items:stretch;padding:0;overflow:hidden}.driver-body{padding:14px 0}.driver-stop.done .driver-body{padding:6px 0}
 .driver-tick{height:auto;border-radius:10px 0 0 10px!important;border:none!important;border-right:2px solid #15803d!important;background:#ffffffcc!important}
 .driver-call{align-self:stretch;display:flex;align-items:center;border-radius:0 10px 10px 0!important;margin:0!important}
+.driver-stop{align-items:center}
+.driver-tick{flex:0 0 56px;width:56px;height:56px;border-radius:50%!important;border:3px solid #15803d!important;background:#fff!important;margin-left:10px;font-size:28px!important}
+.driver-stop.done .driver-tick{background:#15803d!important;color:#fff!important}

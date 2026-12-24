@@ -48,7 +48,7 @@ The PowerBI export has one row per item, with these columns: `DISPATCHDATE`, `TR
 - Dispatch times are ignored; the app calculates run order, so activities use a neutral midday time.
 - Returns are explicit rows in the report (description starts `ReturnOrder`), so no return is derived from them.
 - Blank rows, zero-quantity lines and the `Applied filters` footer row are skipped.
-- Once a report is loaded it supplies the booklet item details and the initial transfer schedule. Pasting a Dump and hitting Refresh overrides the report per transfer: pasted Ship/Receive rows replace the report's for the same transfer (any date, so reschedules move), report transfers the paste does not mention stay, and booklet items still come from the report. Use the **✖️ Clear report** button next to **📊 Import Transfer Report** to go back to Dump-only scheduling.
+- Once a report is loaded it supplies the booklet item details and the initial transfer schedule. As soon as there is a Dump paste, the paste is the schedule: transfers come from the paste only, report transfers that do not appear in the paste drop out, and booklet items still come from the report. Clearing the paste box and hitting Refresh brings the report schedule back. Use the **✖️ Clear report** button next to **📊 Import Transfer Report** to go back to Dump-only scheduling.
 
 ## Picklist (.rtf)
 

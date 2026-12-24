@@ -105,11 +105,6 @@ function parse(text,bases){const records=[],errors=[];for(const rawLine of text.
 // Faulty duplicate line: site column overwritten by managed-by,
 // so the two columns are identical. The venue row is the real one.
 if(managed===site||c[16].trim().toUpperCase()==='CLOSED'||/EA Online Webinars/i.test(c[8])||!['Ship','Receive'].includes(kind)||job&&!bases.includes(site))return;let localBase=!job&&bases.includes(site);const signature=JSON.stringify([c[7].trim(),date(c[9]),kind,job]),raw=c[7].trim(),seed=JSON.stringify([c[5],kind,c[8],date(c[9]),site,managed]),count=blank.get(seed)||0;blank.set(seed,count+1);const id=raw?signature:seed+':'+count,tm=/^(\d\d):(\d\d)$/.exec(c[4]),time=tm?Number(tm[1])*60+Number(tm[2]):null;if(time===null||time>=1440||Number(tm[2])>=60){errors.push('Invalid time in record '+(i+1));return;}const a={id,ref:raw,date:date(c[9]),kind,site,managed,time,job,localBase,description:c[8]};if(!map.has(id))map.set(id,a);const target=map.get(id);if(time<target.time){target.time=time;target.site=site;}});return {items:[...map.values()],errors};}
-// A pasted Dump is always more current than the daily transfer report, so
-// pasted transfer activities replace report ones for the same transfer and
-// kind (any date, so reschedules move). Report activities the paste does
-// not mention stay; booklet items still come from the report.
-function overrideReport(report,pasted){const keys=new Set(pasted.filter(a=>a.ref).map(a=>JSON.stringify([a.ref,a.kind])));const kept=report.filter(a=>!keys.has(JSON.stringify([a.ref,a.kind])));return {activities:[...kept,...pasted],overridden:report.length-kept.length};}
 function parseTransferReport(rows,bases){
  // PowerBI transfer report: one row per item, grouped by transfer order id
  // and dispatch date. Each transfer becomes a Ship at its From site and a
@@ -385,4 +380,4 @@ ${info.map(cells=>courierRow(cells,infoWidths)).join('')}
 ${courierRow(['Product ID','Item Description','Qty','Prep Date','Return Date'].map(text=>cell(text,true)),itemWidths,0,true)}
 ${items.map(values=>courierRow(values.map(value=>cell(value)),itemWidths,600)).join('')}}`;
 }
-const api={plan,moveStop,breakStop,unlinkStop,mergeStops,dates,resetRange,date,validDate,parse,overrideReport,parseTransferReport,parseXlsx,xlsxSheetRows:sheetRows,xlsxSharedStrings:sharedStrings,xlsxSheetPath:sheetPath,transferBooklet,transferKey,courierSheetData,courierRtf:{create:createCourierRtf},available,allocate,parsePicklist};if(typeof module!=='undefined')module.exports=api;root.MilkRunCore=api;root.MilkRunXlsx={parse:parseXlsx,sheetRows,sharedStrings,sheetPath};root.MilkRunCourierRtf={create:createCourierRtf};})(globalThis);
+const api={plan,moveStop,breakStop,unlinkStop,mergeStops,dates,resetRange,date,validDate,parse,parseTransferReport,parseXlsx,xlsxSheetRows:sheetRows,xlsxSharedStrings:sharedStrings,xlsxSheetPath:sheetPath,transferBooklet,transferKey,courierSheetData,courierRtf:{create:createCourierRtf},available,allocate,parsePicklist};if(typeof module!=='undefined')module.exports=api;root.MilkRunCore=api;root.MilkRunXlsx={parse:parseXlsx,sheetRows,sharedStrings,sheetPath};root.MilkRunCourierRtf={create:createCourierRtf};})(globalThis);

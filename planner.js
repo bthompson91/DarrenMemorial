@@ -165,6 +165,7 @@ async function renderDriver(encoded){
  $('main').addEventListener('click',e=>{
   const call=e.target.closest('.driver-call');
   if(call){
+   if(/iPhone|Android.*Mobile/.test(navigator.userAgent)){location.href='tel:'+call.dataset.phone;return;}
    const overlay=document.createElement('div');overlay.className='driver-qr-overlay';
    overlay.innerHTML=`<div class="driver-qr"><h2>Call ${E(call.dataset.site)}</h2><p>Scan with your phone camera, or tap to call ${E(call.dataset.phone)}.</p><canvas></canvas><p><a class="driver-call-link" href="tel:${E(call.dataset.phone)}">📞 Call ${E(call.dataset.phone)}</a></p><p><button type="button" data-close>Close</button></p></div>`;
    document.body.append(overlay);

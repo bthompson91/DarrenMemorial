@@ -182,22 +182,26 @@ async function renderDriver(encoded){
 // sits at the next unticked stop, driving along the route as stops tick off.
 // Real directions stay with the driver's own phone (venue name tap).
 let driverState=null;
-async function geocodeStop(s){
- const queries=[s[4],s[1],s[1]&&s[1]+' Melbourne'];
+const AU_STATES=['New South Wales','Victoria','Queensland','South Australia','Western Australia','Tasmania','Northern Territory','Australian Capital Territory'];
+async function geocodeInfo(s,preferState){
+ const queries=[s[4],s[1]];
  if(/\bbase\b/i.test(s[1]||''))queries.push('Encore Event Technologies');
+ else if(s[1])queries.push(s[1]+' Melbourne');
  for(const q of queries.filter(Boolean)){
-  const key='geocode2-'+q.toLowerCase();let hit=null;try{hit=JSON.parse(localStorage.getItem(key));}catch{}
-  if(Array.isArray(hit))return hit;
+  const key='geocode3-'+q.toLowerCase()+(preferState?'|'+preferState:'');let hit=null;try{hit=JSON.parse(localStorage.getItem(key));}catch{}
+  if(hit&&Array.isArray(hit.coord))return hit;
   try{
-   const data=await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=au&q='+encodeURIComponent(q))).json();
-   // Same state as the rest of the run (Victoria): prefer a Victorian result.
-   const pick=data.find(d=>/Victoria/.test(d.display_name||''))||data[0];
-   if(pick){hit=[Number(pick.lat),Number(pick.lon)];try{localStorage.setItem(key,JSON.stringify(hit));}catch{}return hit;}
+   const data=await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&countrycodes=au&q='+encodeURIComponent(q))).json();
+   const stateOf=d=>AU_STATES.find(st=>(d.display_name||'').includes(st))||'';
+   // Base: the Encore in the same state as the rest of the run.
+   const pick=(preferState&&data.find(d=>stateOf(d)===preferState))||data[0];
+   if(pick){hit={coord:[Number(pick.lat),Number(pick.lon)],state:stateOf(pick)};try{localStorage.setItem(key,JSON.stringify(hit));}catch{}return hit;}
   }catch{}
   await new Promise(r=>setTimeout(r,1100)); // Nominatim fair use: 1 request/second
  }
  return null;
 }
+async function geocodeStop(s,preferState){const info=await geocodeInfo(s,preferState);return info?info.coord:null;}
 const pinIcon=(i,bg,isDone,isNext)=>isNext?L.divIcon({className:'driver-pin-wrap',html:'<div class="driver-next-pin">📍</div>',iconSize:[40,40],iconAnchor:[20,36]}):L.divIcon({className:'driver-pin-wrap',html:`<div class="driver-pin${isDone?' done':''}"${bg?` style="background:${bg}"`:''}>${isDone?'✓':i+1}</div>`,iconSize:[30,30],iconAnchor:[15,15]});
 // Loading dock pin editor: search or click to place, drag to the exact dock.
 async function showVenueMap(index){
@@ -213,7 +217,7 @@ async function showVenueMap(index){
  const place=latlng=>{if(marker)marker.setLatLng(latlng);else{marker=L.marker(latlng,{draggable:true,icon:L.divIcon({className:'driver-pin-wrap',html:'<div class="driver-next-pin">📍</div>',iconSize:[40,40],iconAnchor:[20,36]})}).addTo(map);marker.on('drag',readout);}readout();};
  // Head start from the venue name (a public place); the dock address often
  // does not geocode, and the pin gets dragged to the dock from there.
- if(hasPin)place([q.lat,q.lng]);else{const found=await geocodeStop(['',q.address||'','','',q.name]);if(found&&document.body.contains(overlay)){map.setView(found,17);place(found);}}
+ if(hasPin)place([q.lat,q.lng]);else{const found=await geocodeStop(['',q.address||'','','',q.name],AU_STATES.find(st=>st.startsWith(S.config.state||'\0'))||({VIC:'Victoria',NSW:'New South Wales',QLD:'Queensland',SA:'South Australia',WA:'Western Australia',TAS:'Tasmania',NT:'Northern Territory',ACT:'Australian Capital Territory'})[S.config.state]||'');if(found&&document.body.contains(overlay)){map.setView(found,17);place(found);}}
  readout();
  setTimeout(()=>map.invalidateSize(),50);
  map.on('click',e=>place(e.latlng));
@@ -229,8 +233,20 @@ async function initDriverMap(run,done){
  const map=L.map(el,{scrollWheelZoom:false}).setView([-37.81,144.96],11);
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri — Source: Esri, OpenStreetMap contributors'}).addTo(map);
  driverState={map,pins:[],coords:[],route:null,routeIndex:[],truck:null,truckIndex:-1,run,done};
+ // Work out the run's state from the venues first, so a base with no
+ // address resolves to the Encore in that state (SA, Perth, Rydalmere...).
+ const stateVotes={};
  for(let i=0;i<run.stops.length;i++){
-  const coord=C.driverCoords(run.stops[i][6])||await geocodeStop(run.stops[i]);driverState.coords[i]=coord;
+  if(/\bbase\b/i.test(run.stops[i][1]||''))continue;
+  const exact=C.driverCoords(run.stops[i][6]);
+  if(exact){driverState.coords[i]=exact;continue;}
+  const info=await geocodeInfo(run.stops[i]);
+  if(info){driverState.coords[i]=info.coord;if(info.state)stateVotes[info.state]=(stateVotes[info.state]||0)+1;}
+ }
+ const runState=Object.entries(stateVotes).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
+ for(let i=0;i<run.stops.length;i++){
+  if(!driverState.coords[i])driverState.coords[i]=C.driverCoords(run.stops[i][6])||await geocodeStop(run.stops[i],runState);
+  const coord=driverState.coords[i];
   if(coord){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[i][5])?run.stops[i][5]:'';driverState.pins[i]=L.marker(coord,{icon:pinIcon(i,bg,done.has(i),i===run.stops.findIndex((s,j)=>!done.has(j)))}).addTo(map);}
  }
  const points=driverState.coords.filter(Boolean);

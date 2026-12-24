@@ -150,9 +150,16 @@ function showDriverQr(title,url){
 async function renderDriver(encoded){
  document.querySelector('nav')?.remove();document.querySelector('footer')?.remove();
  let run;try{run=await decodeDriver(encoded);}catch(e){$('main').innerHTML=`<section class="driver"><h2>Driver run</h2><p>This link could not be read (${E(e.message)}). Ask for a fresh QR code.</p></section>`;return;}
- const key='driver-ticks-'+encoded;let ticks=[];try{ticks=JSON.parse(localStorage.getItem(key))||[];}catch{}
- const done=new Set(ticks.filter(i=>Number.isInteger(i)));
- $('main').innerHTML=`<section class="driver"><h2>${E(run.title)}</h2><div class="driver-layout"><div id="driverMap" aria-label="Map of stops"></div><div class="driver-stops">${run.stops.map((s,i)=>{const bg=/^#[0-9a-f]{6}$/i.test(s[5])?s[5]:'',dark=bg&&parseInt(bg.slice(1,3),16)*0.299+parseInt(bg.slice(3,5),16)*0.587+parseInt(bg.slice(5,7),16)*0.114<128,phone=C.driverPhone(s[3]);return `<div class="driver-stop${done.has(i)?' done':''}${dark?' dark':''}"${bg?` style="background:${bg}"`:''}><button type="button" class="driver-tick" data-i="${i}" aria-pressed="${done.has(i)}" aria-label="Mark this stop done">${done.has(i)?'✓':''}</button><div class="driver-body"><div class="driver-time">${i+1} · ${E(s[0])}</div><a class="driver-site" href="https://maps.apple.com/?daddr=${encodeURIComponent(s[4]||s[1])}">${E(s[1])}</a>${s[4]?`<div class="driver-contact">${E(s[4])}</div>`:''}${s[2]?`<div class="driver-detail">${E(s[2]).replace(/\n/g,'<br>')}</div>`:''}${s[3]?`<div class="driver-contact">${E(s[3])}</div>`:''}</div>${phone?`<button type="button" class="driver-call" data-phone="${E(phone)}" data-site="${E(s[1])}" aria-label="Call ${E(s[1])} contact">📞 Call</button>`:''}</div>`;}).join('')}</div></div></section>`;
+ const key='driver-ticks-'+encoded;let ticks={};try{const saved=JSON.parse(localStorage.getItem(key));ticks=Array.isArray(saved)?Object.fromEntries(saved.filter(Number.isInteger).map(i=>[i,null])):(saved||{});}catch{}
+ const done=new Set(Object.keys(ticks).map(Number));
+ const planned=run.stops.map(s=>C.driverMinutes(s[0]));
+ // Ticking a stop off early pulls every later stop earlier by the same amount.
+ const shift=()=>{let last=-1;for(const i of done)if(i>last&&ticks[i]&&planned[i]!=null)last=i;if(last<0)return{last:-1,early:0};const at=new Date(ticks[last]);return{last,early:Math.max(0,Math.round(planned[last]-(at.getHours()*60+at.getMinutes()+at.getSeconds()/60)))};};
+ const timeLabel=i=>{const{last,early}=shift();return planned[i]!=null&&early&&i>last&&!done.has(i)?C.driverTime(planned[i]-early)+' <span class="driver-plan">plan '+E(run.stops[i][0])+'</span>':E(run.stops[i][0]);};
+ $('main').innerHTML=`<section class="driver"><h2>${E(run.title)}</h2><div class="driver-layout"><div id="driverMap" aria-label="Map of stops"></div><div class="driver-right"><div class="driver-clock"><span data-clock></span><span class="driver-early" data-early></span></div><div class="driver-stops">${run.stops.map((s,i)=>{const bg=/^#[0-9a-f]{6}$/i.test(s[5])?s[5]:'',dark=bg&&parseInt(bg.slice(1,3),16)*0.299+parseInt(bg.slice(3,5),16)*0.587+parseInt(bg.slice(5,7),16)*0.114<128,phone=C.driverPhone(s[3]);return `<div class="driver-stop${done.has(i)?' done':''}${dark?' dark':''}"${bg?` style="background:${bg}"`:''}><button type="button" class="driver-tick" data-i="${i}" aria-pressed="${done.has(i)}" aria-label="Mark this stop done">${done.has(i)?'✓':''}</button><div class="driver-body"><div class="driver-time" data-time="${i}">${i+1} · ${timeLabel(i)}</div><a class="driver-site" href="https://maps.apple.com/?daddr=${encodeURIComponent(s[4]||s[1])}">${E(s[1])}</a>${s[4]?`<div class="driver-contact">${E(s[4])}</div>`:''}${s[2]?`<div class="driver-detail">${E(s[2]).replace(/\n/g,'<br>')}</div>`:''}${s[3]?`<div class="driver-contact">${E(s[3])}</div>`:''}</div>${phone?`<button type="button" class="driver-call" data-phone="${E(phone)}" data-site="${E(s[1])}" aria-label="Call ${E(s[1])} contact">📞 Call</button>`:''}</div>`;}).join('')}</div></div></div></section>`;
+ const refreshTimes=()=>{for(const el of document.querySelectorAll('[data-time]')){const i=Number(el.dataset.time);el.innerHTML=(i+1)+' · '+timeLabel(i);}const{early}=shift();document.querySelector('[data-early]').textContent=early?early+' min ahead':'';};
+ const clock=()=>{const n=new Date();document.querySelector('[data-clock]').textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+':'+String(n.getSeconds()).padStart(2,'0');};
+ clock();setInterval(clock,1000);refreshTimes();
  $('main').addEventListener('click',e=>{
   const call=e.target.closest('.driver-call');
   if(call){
@@ -163,7 +170,7 @@ async function renderDriver(encoded){
    overlay.addEventListener('click',ev=>{if(ev.target.closest('[data-close]')||ev.target===overlay)overlay.remove();});
    return;
   }
-  const b=e.target.closest('.driver-tick');if(!b)return;const i=Number(b.dataset.i);if(done.has(i))done.delete(i);else done.add(i);try{localStorage.setItem(key,JSON.stringify([...done]));}catch{}b.textContent=done.has(i)?'✓':'';b.setAttribute('aria-pressed',String(done.has(i)));b.closest('.driver-stop').classList.toggle('done',done.has(i));updateDriverMap(i);
+  const b=e.target.closest('.driver-tick');if(!b)return;const i=Number(b.dataset.i);if(done.has(i)){done.delete(i);delete ticks[i];}else{done.add(i);ticks[i]=Date.now();}try{localStorage.setItem(key,JSON.stringify(ticks));}catch{}b.textContent=done.has(i)?'✓':'';b.setAttribute('aria-pressed',String(done.has(i)));b.closest('.driver-stop').classList.toggle('done',done.has(i));refreshTimes();updateDriverMap(i);
  });
  initDriverMap(run,done);
 }

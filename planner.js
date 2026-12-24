@@ -200,6 +200,8 @@ async function geocodeInfo(s,preferState){
   }catch{}
   await new Promise(r=>setTimeout(r,1100)); // Nominatim fair use: 1 request/second
  }
+ // Base always renders: last resort is the state capital.
+ if(isBase){const capitals={Victoria:[-37.8136,144.9631],'New South Wales':[-33.8688,151.2093],Queensland:[-27.4698,153.0251],'South Australia':[-34.9285,138.6007],'Western Australia':[-31.9522,115.8589],Tasmania:[-42.8821,147.3272],'Northern Territory':[-12.4634,130.8456],'Australian Capital Territory':[-35.2809,149.1300]};const coord=capitals[preferState]||capitals.Victoria;return {coord,state:preferState||'Victoria'};}
  return null;
 }
 async function geocodeStop(s,preferState){const info=await geocodeInfo(s,preferState);return info?info.coord:null;}

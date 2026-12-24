@@ -684,3 +684,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .driver-truck{font-size:30px;line-height:36px;text-align:center}
 .driver-tick{color:#15803d!important;border-color:#15803d!important}
 .driver-stop.done .driver-tick{background:#15803d!important;color:#fff!important}
+.driver{max-width:none}.driver-layout{display:flex;gap:12px;height:calc(100dvh - 150px);min-height:420px}
+#driverMap{flex:1.25;height:auto;min-height:0;margin-bottom:0}
+.driver-stops{flex:1;overflow-y:auto;padding-right:4px}
+.driver-call{margin-left:auto;flex:0 0 auto;align-self:center}
+.driver-stop.done{padding:6px}.driver-stop.done .driver-detail,.driver-stop.done .driver-contact{display:none}
+.driver-stop.done .driver-body{display:flex;gap:8px;align-items:baseline}.driver-stop.done .driver-site{font-size:15px}
+@media(max-width:900px){.driver-layout{flex-direction:column;height:auto}#driverMap{flex:none;height:42vh}.driver-stops{overflow:visible}}

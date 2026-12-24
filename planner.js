@@ -133,15 +133,18 @@ async function decodeDriver(encoded){
  let json;if(format==='1')json=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).text();else json=new TextDecoder().decode(bytes);
  return C.parseDriverPayload(JSON.parse(json));
 }
+function drawQr(canvas,content){
+ const qr=qrcode(0,'M');qr.addData(content);qr.make();
+ const count=qr.getModuleCount(),quiet=4,scale=Math.max(4,Math.floor(720/(count+quiet*2)));
+ canvas.width=canvas.height=(count+quiet*2)*scale;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#000';
+ for(let r=0;r<count;r++)for(let c=0;c<count;c++)if(qr.isDark(r,c))ctx.fillRect((c+quiet)*scale,(r+quiet)*scale,scale,scale);
+}
 function showDriverQr(title,url){
  const overlay=document.createElement('div');overlay.className='driver-qr-overlay';
  overlay.innerHTML=`<div class="driver-qr"><h2>${E(title)}</h2><p>Driver scans this with the iPad camera. The day loads ready to tick off, and tapping a venue opens Apple Maps directions.</p><canvas></canvas><p>${E(url)}</p><button type="button" data-copy>Copy link</button> <button type="button" data-close>Close</button></div>`;
  document.body.append(overlay);
- const qr=qrcode(0,'M');qr.addData(url);qr.make();
- const count=qr.getModuleCount(),quiet=4,scale=Math.max(4,Math.floor(720/(count+quiet*2))),canvas=overlay.querySelector('canvas');
- canvas.width=canvas.height=(count+quiet*2)*scale;
- const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#000';
- for(let r=0;r<count;r++)for(let c=0;c<count;c++)if(qr.isDark(r,c))ctx.fillRect((c+quiet)*scale,(r+quiet)*scale,scale,scale);
+ drawQr(overlay.querySelector('canvas'),url);
  overlay.addEventListener('click',async e=>{if(e.target.closest('[data-close]')||e.target===overlay)overlay.remove();else if(e.target.closest('[data-copy]')){try{await navigator.clipboard.writeText(url);message('Driver link copied.');}catch{message('Copy blocked; select the link text instead.');}}});
 }
 async function renderDriver(encoded){
@@ -149,8 +152,19 @@ async function renderDriver(encoded){
  let run;try{run=await decodeDriver(encoded);}catch(e){$('main').innerHTML=`<section class="driver"><h2>Driver run</h2><p>This link could not be read (${E(e.message)}). Ask for a fresh QR code.</p></section>`;return;}
  const key='driver-ticks-'+encoded;let ticks=[];try{ticks=JSON.parse(localStorage.getItem(key))||[];}catch{}
  const done=new Set(ticks.filter(i=>Number.isInteger(i)));
- $('main').innerHTML=`<section class="driver"><h2>${E(run.title)}</h2><div id="driverMap" aria-label="Map of stops"></div>${run.stops.map((s,i)=>{const bg=/^#[0-9a-f]{6}$/i.test(s[5])?s[5]:'',dark=bg&&parseInt(bg.slice(1,3),16)*0.299+parseInt(bg.slice(3,5),16)*0.587+parseInt(bg.slice(5,7),16)*0.114<128;return `<div class="driver-stop${done.has(i)?' done':''}${dark?' dark':''}"${bg?` style="background:${bg}"`:''}><button type="button" class="driver-tick" data-i="${i}" aria-pressed="${done.has(i)}" aria-label="Mark this stop done">${done.has(i)?'✓':''}</button><div class="driver-body"><div class="driver-time">${i+1} · ${E(s[0])}</div><a class="driver-site" href="https://maps.apple.com/?daddr=${encodeURIComponent(s[4]||s[1])}">${E(s[1])}</a>${s[4]?`<div class="driver-contact">${E(s[4])}</div>`:''}${s[2]?`<div class="driver-detail">${E(s[2]).replace(/\n/g,'<br>')}</div>`:''}${s[3]?`<div class="driver-contact">${E(s[3])}</div>`:''}</div></div>`;}).join('')}</section>`;
- $('main').addEventListener('click',e=>{const b=e.target.closest('.driver-tick');if(!b)return;const i=Number(b.dataset.i);if(done.has(i))done.delete(i);else done.add(i);try{localStorage.setItem(key,JSON.stringify([...done]));}catch{}b.textContent=done.has(i)?'✓':'';b.setAttribute('aria-pressed',String(done.has(i)));b.closest('.driver-stop').classList.toggle('done',done.has(i));updateDriverMap(i);});
+ $('main').innerHTML=`<section class="driver"><h2>${E(run.title)}</h2><div class="driver-layout"><div id="driverMap" aria-label="Map of stops"></div><div class="driver-stops">${run.stops.map((s,i)=>{const bg=/^#[0-9a-f]{6}$/i.test(s[5])?s[5]:'',dark=bg&&parseInt(bg.slice(1,3),16)*0.299+parseInt(bg.slice(3,5),16)*0.587+parseInt(bg.slice(5,7),16)*0.114<128,phone=C.driverPhone(s[3]);return `<div class="driver-stop${done.has(i)?' done':''}${dark?' dark':''}"${bg?` style="background:${bg}"`:''}><button type="button" class="driver-tick" data-i="${i}" aria-pressed="${done.has(i)}" aria-label="Mark this stop done">${done.has(i)?'✓':''}</button><div class="driver-body"><div class="driver-time">${i+1} · ${E(s[0])}</div><a class="driver-site" href="https://maps.apple.com/?daddr=${encodeURIComponent(s[4]||s[1])}">${E(s[1])}</a>${s[4]?`<div class="driver-contact">${E(s[4])}</div>`:''}${s[2]?`<div class="driver-detail">${E(s[2]).replace(/\n/g,'<br>')}</div>`:''}${s[3]?`<div class="driver-contact">${E(s[3])}</div>`:''}</div>${phone?`<button type="button" class="driver-call" data-phone="${E(phone)}" data-site="${E(s[1])}" aria-label="Call ${E(s[1])} contact">📞 Call</button>`:''}</div>`;}).join('')}</div></div></section>`;
+ $('main').addEventListener('click',e=>{
+  const call=e.target.closest('.driver-call');
+  if(call){
+   const overlay=document.createElement('div');overlay.className='driver-qr-overlay';
+   overlay.innerHTML=`<div class="driver-qr"><h2>Call ${E(call.dataset.site)}</h2><p>Scan with your phone camera to call ${E(call.dataset.phone)}.</p><canvas></canvas><p><button type="button" data-close>Close</button></p></div>`;
+   document.body.append(overlay);
+   drawQr(overlay.querySelector('canvas'),'tel:'+call.dataset.phone);
+   overlay.addEventListener('click',ev=>{if(ev.target.closest('[data-close]')||ev.target===overlay)overlay.remove();});
+   return;
+  }
+  const b=e.target.closest('.driver-tick');if(!b)return;const i=Number(b.dataset.i);if(done.has(i))done.delete(i);else done.add(i);try{localStorage.setItem(key,JSON.stringify([...done]));}catch{}b.textContent=done.has(i)?'✓':'';b.setAttribute('aria-pressed',String(done.has(i)));b.closest('.driver-stop').classList.toggle('done',done.has(i));updateDriverMap(i);
+ });
  initDriverMap(run,done);
 }
 // Map overview only: numbered pins in run order, route line, and the truck

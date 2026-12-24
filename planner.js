@@ -185,9 +185,9 @@ let driverState=null;
 function configStateName(){return ({VIC:'Victoria',NSW:'New South Wales',QLD:'Queensland',SA:'South Australia',WA:'Western Australia',TAS:'Tasmania',NT:'Northern Territory',ACT:'Australian Capital Territory'})[S.config.state]||'';}
 const AU_STATES=['New South Wales','Victoria','Queensland','South Australia','Western Australia','Tasmania','Northern Territory','Australian Capital Territory'];
 async function geocodeInfo(s,preferState){
- const queries=[s[4],s[1]];
- if(/\bbase\b/i.test(s[1]||''))queries.push('Encore Event Technologies');
- else if(s[1])queries.push(s[1]+' Melbourne');
+ // A base name like "Melbourne Base" geocodes somewhere goofy; skip it.
+ const isBase=/\bbase\b/i.test(s[1]||'');
+ const queries=isBase?[s[4],'Encore Event Technologies']:[s[4],s[1],s[1]&&s[1]+' Melbourne'];
  for(const q of queries.filter(Boolean)){
   const key='geocode3-'+q.toLowerCase()+(preferState?'|'+preferState:'');let hit=null;try{hit=JSON.parse(localStorage.getItem(key));}catch{}
   if(hit&&Array.isArray(hit.coord))return hit;

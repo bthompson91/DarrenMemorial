@@ -5,10 +5,9 @@ A local, offline web app that replaces the Excel/VBA Milk Run workflow.
 - Paste the Dump data directly into the app, then click **🔄 Refresh**.
 - Venue, contact, vehicle and run-order configuration is stored in the browser's `localStorage`.
 - Configuration can be exported to and imported from a JSON file.
-- The generated schedule can be copied to the clipboard (**📑 Copy all**) or exported as a JSON backup (**💾 Export**).
+- The generated schedule can be copied to the clipboard (**📑 Copy All Schedules within Date Range**).
 - Upload the transfer report (.xlsx, PowerBI export) on the Schedules page to build the schedule from transfers and load the booklet items in one step — no Dump paste needed for transfers. Then click **Download PDF** beside a vehicle's schedule to download its booklet. Pages use landscape A4, with that vehicle's schedule first. Stops are matched by transfer order ID (ignoring leading zeroes in its numeric part) and scheduled date. Consecutive stops at a venue share a page; returning to that venue after other stops starts a new page in schedule order. Identical product lines within a transfer are combined by summing their quantities. Missing transfer rows are flagged with an R2 warning without stopping the booklet.
-- Upload the transfer CSV on the Schedules page instead if you only need booklet item details without changing the schedule. Return transfers are paired by incrementing the transfer ID and reversing the route, using the CSV return date. That pairing does not run on the transfer report, whose returns are explicit rows.
-- Each Uber stop also has a **Download RTF** action. Its A4 form includes transfer IDs and configured site contacts when available; addresses remain blank because they are not in the source data. Uber transfers match by normalized transfer ID regardless of date, since urgent runs may not follow the CSV schedule. Item rows are filled only when every transfer matches and shares one route; otherwise the form provides ten blank rows for handwriting. RTF files open in Word without an additional export library.
+- Each Uber stop also has a **Download RTF** action. Its A4 form includes transfer IDs and configured site contacts when available; addresses remain blank because they are not in the source data. Uber transfers match by normalized transfer ID regardless of date, since urgent runs may not follow the scheduled date. Item rows are filled only when every transfer matches and shares one route; otherwise the form provides ten blank rows for handwriting. RTF files open in Word without an additional export library.
 - No Dump data, configuration, or generated schedule is uploaded to any server.
 
 ## Run it
@@ -49,7 +48,7 @@ The PowerBI export has one row per item, with these columns: `DISPATCHDATE`, `TR
 - Dispatch times are ignored; the app calculates run order, so activities use a neutral midday time.
 - Returns are explicit rows in the report (description starts `ReturnOrder`), so no return is derived from them.
 - Blank rows, zero-quantity lines and the `Applied filters` footer row are skipped.
-- Once a report is loaded it supplies the booklet item details and the initial transfer schedule. Pasting a Dump and hitting Refresh overrides the report per transfer: pasted Ship/Receive rows replace the report's for the same transfer (any date, so reschedules move), report transfers the paste does not mention stay, and booklet items still come from the report. Use the **✖️ Clear report** button next to **📊 Report** to go back to Dump-only scheduling. The report replaces the transfer CSV for booklet items.
+- Once a report is loaded it supplies the booklet item details and the initial transfer schedule. Pasting a Dump and hitting Refresh overrides the report per transfer: pasted Ship/Receive rows replace the report's for the same transfer (any date, so reschedules move), report transfers the paste does not mention stay, and booklet items still come from the report. Use the **✖️ Clear report** button next to **📊 Import Transfer Report** to go back to Dump-only scheduling.
 
 ## Picklist (.rtf)
 

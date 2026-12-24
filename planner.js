@@ -268,7 +268,7 @@ async function initDriverMap(run,done){
  });
  map.fitBounds(L.latLngBounds(route).pad(0.08));
  const at=truckStopIndex();
- driverState.truckIndex=at;if(at>=0&&driverState.coords[at])driverState.truck=L.marker(driverState.coords[at],{icon:L.divIcon({className:'driver-truck-wrap',html:'<div class="driver-truck">🚚</div>',iconSize:[36,36],iconAnchor:[18,18]}),zIndexOffset:1000}).addTo(map);
+ driverState.truckIndex=at;if(at>=0&&driverState.coords[at])driverState.truck=L.marker(driverState.coords[at],{icon:L.divIcon({className:'driver-truck-wrap',html:'<div class="driver-truck">🚚</div>',iconSize:[36,36],iconAnchor:[38,38]}),zIndexOffset:1000}).addTo(map);
 }
 function truckStopIndex(){if(!driverState)return -1;const{run,done,coords}=driverState;for(let i=run.stops.length-1;i>=0;i--)if(done.has(i)&&coords[i])return i;for(let i=0;i<run.stops.length;i++)if(coords[i])return i;return -1;}
 function nextStopIndex(){if(!driverState)return -1;const{run,done,coords}=driverState;for(let i=0;i<run.stops.length;i++)if(!done.has(i)&&coords[i])return i;for(let i=run.stops.length-1;i>=0;i--)if(coords[i])return i;return -1;}

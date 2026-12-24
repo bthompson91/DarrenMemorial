@@ -249,10 +249,14 @@ async function initDriverMap(run,done){
 }
 function nextStopIndex(){if(!driverState)return -1;const{run,done,coords}=driverState;for(let i=0;i<run.stops.length;i++)if(!done.has(i)&&coords[i])return i;for(let i=run.stops.length-1;i>=0;i--)if(coords[i])return i;return -1;}
 function updateDriverMap(changed){
- if(!driverState?.truck)return;
- const{run,done,pins,coords,route,routeIndex,truck}=driverState;
+ if(!driverState)return;
+ const{map,run,done,pins,coords,route,routeIndex,truck}=driverState;
  if(pins[changed]){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[changed][5])?run.stops[changed][5]:'';pins[changed].setIcon(pinIcon(changed,bg,done.has(changed)));}
- const target=nextStopIndex();if(target<0||!coords[target])return;
+ const target=nextStopIndex();
+ // Starts on the whole run; a tick zooms to that stop and the next one only.
+ if(done.has(changed)&&coords[changed]){const pair=[coords[changed],target>=0?coords[target]:null].filter(Boolean);if(pair.length>1)map.flyToBounds(L.latLngBounds(pair).pad(0.25),{maxZoom:16});else map.flyTo(pair[0],15);}
+ else if(route)map.flyToBounds(L.latLngBounds(route).pad(0.08));
+ if(!truck||target<0||!coords[target])return;
  const from=truck.getLatLng(),to=L.latLng(coords[target]);
  let path=[from,to];
  if(route&&routeIndex[changed]>=0&&routeIndex[target]>=0){

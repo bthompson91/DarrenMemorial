@@ -182,6 +182,7 @@ async function renderDriver(encoded){
 // sits at the next unticked stop, driving along the route as stops tick off.
 // Real directions stay with the driver's own phone (venue name tap).
 let driverState=null;
+function configStateName(){return ({VIC:'Victoria',NSW:'New South Wales',QLD:'Queensland',SA:'South Australia',WA:'Western Australia',TAS:'Tasmania',NT:'Northern Territory',ACT:'Australian Capital Territory'})[S.config.state]||'';}
 const AU_STATES=['New South Wales','Victoria','Queensland','South Australia','Western Australia','Tasmania','Northern Territory','Australian Capital Territory'];
 async function geocodeInfo(s,preferState){
  const queries=[s[4],s[1]];
@@ -217,7 +218,7 @@ async function showVenueMap(index){
  const place=latlng=>{if(marker)marker.setLatLng(latlng);else{marker=L.marker(latlng,{draggable:true,icon:L.divIcon({className:'driver-pin-wrap',html:'<div class="driver-next-pin">📍</div>',iconSize:[40,40],iconAnchor:[20,36]})}).addTo(map);marker.on('drag',readout);}readout();};
  // Head start from the venue name (a public place); the dock address often
  // does not geocode, and the pin gets dragged to the dock from there.
- if(hasPin)place([q.lat,q.lng]);else{const found=await geocodeStop(['',q.address||'','','',q.name],AU_STATES.find(st=>st.startsWith(S.config.state||'\0'))||({VIC:'Victoria',NSW:'New South Wales',QLD:'Queensland',SA:'South Australia',WA:'Western Australia',TAS:'Tasmania',NT:'Northern Territory',ACT:'Australian Capital Territory'})[S.config.state]||'');if(found&&document.body.contains(overlay)){map.setView(found,17);place(found);}}
+ if(hasPin)place([q.lat,q.lng]);else{const found=await geocodeStop(['',q.address||'','','',q.name],configStateName());if(found&&document.body.contains(overlay)){map.setView(found,17);place(found);}}
  readout();
  setTimeout(()=>map.invalidateSize(),50);
  map.on('click',e=>place(e.latlng));
@@ -233,20 +234,8 @@ async function initDriverMap(run,done){
  const map=L.map(el,{scrollWheelZoom:false}).setView([-37.81,144.96],11);
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri — Source: Esri, OpenStreetMap contributors'}).addTo(map);
  driverState={map,pins:[],coords:[],route:null,routeIndex:[],truck:null,truckIndex:-1,run,done};
- // Work out the run's state from the venues first, so a base with no
- // address resolves to the Encore in that state (SA, Perth, Rydalmere...).
- const stateVotes={};
  for(let i=0;i<run.stops.length;i++){
-  if(/\bbase\b/i.test(run.stops[i][1]||''))continue;
-  const exact=C.driverCoords(run.stops[i][6]);
-  if(exact){driverState.coords[i]=exact;continue;}
-  const info=await geocodeInfo(run.stops[i]);
-  if(info){driverState.coords[i]=info.coord;if(info.state)stateVotes[info.state]=(stateVotes[info.state]||0)+1;}
- }
- const runState=Object.entries(stateVotes).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
- for(let i=0;i<run.stops.length;i++){
-  if(!driverState.coords[i])driverState.coords[i]=C.driverCoords(run.stops[i][6])||await geocodeStop(run.stops[i],runState);
-  const coord=driverState.coords[i];
+  const coord=C.driverCoords(run.stops[i][6])||await geocodeStop(run.stops[i],run.state);driverState.coords[i]=coord;
   if(coord){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[i][5])?run.stops[i][5]:'';driverState.pins[i]=L.marker(coord,{icon:pinIcon(i,bg,done.has(i),i===run.stops.findIndex((s,j)=>!done.has(j)))}).addTo(map);}
  }
  const points=driverState.coords.filter(Boolean);
@@ -420,7 +409,7 @@ async function action(a,v){
   if(!scheduleTable)throw Error('Could not find this vehicle schedule for the driver QR code.');
   const copy=scheduleClone(scheduleTable),title=copy.querySelector('caption')?.textContent.trim()||'Driver run';
   const stops=[...copy.tBodies[0].rows].map(row=>{const cells=[...row.cells].map(cellText);const bg=/background-color:\s*(#[0-9a-f]{6})/i.exec(row.getAttribute('style')||'')?.[1]||'',q=venue(cells[1]);cells.push(q?.address||'',bg,Number.isFinite(q?.lat)&&Number.isFinite(q?.lng)?q.lat+','+q.lng:'');return cells;});
-  showDriverQr(title,await driverUrl(C.driverPayload(title,stops)));return;
+  showDriverQr(title,await driverUrl(C.driverPayload(title,stops,configStateName())));return;
  }
  if(a==='booklet'){
   const [date,vehicleId,stopId]=JSON.parse(v),pages=C.transferBooklet(S.stops,S.activities,S.transferRows,date,vehicleId,stop=>stopTime(stop),stop=>colour(stop),undefined,S.picklistLookup||{},stopId?[stopId]:null);

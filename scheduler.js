@@ -386,8 +386,8 @@ ${items.map(values=>courierRow(values.map(value=>cell(value)),itemWidths,600)).j
 }
 // Driver page payload: the run front page packed into a QR/link. Short keys
 // keep the URL small. Stops are [time, site, detail, contact, address, colour, coords].
-function driverPayload(title,stops){return {t:String(title||''),s:stops.map(r=>[0,1,2,3,4,5,6].map(i=>String(r[i]??'')))};}
-function parseDriverPayload(value){if(!value||typeof value!=='object'||typeof value.t!=='string'||!Array.isArray(value.s)||!value.s.length)throw Error('Driver link data is not a run.');const stops=value.s.map(r=>{if(!Array.isArray(r)||r.length<4||r.length>7||r.some(c=>typeof c!=='string'))throw Error('Driver link data is not a run.');return [...r,'','',''].slice(0,7);});return {title:value.t,stops};}
+function driverPayload(title,stops,state){return {t:String(title||''),st:String(state||''),s:stops.map(r=>[0,1,2,3,4,5,6].map(i=>String(r[i]??'')))};}
+function parseDriverPayload(value){if(!value||typeof value!=='object'||typeof value.t!=='string'||!Array.isArray(value.s)||!value.s.length)throw Error('Driver link data is not a run.');const stops=value.s.map(r=>{if(!Array.isArray(r)||r.length<4||r.length>7||r.some(c=>typeof c!=='string'))throw Error('Driver link data is not a run.');return [...r,'','',''].slice(0,7);});return {title:value.t,state:typeof value.st==='string'?value.st:'',stops};}
 // Driver view clock maths: planned stop times as minutes, early ticks pull
 // the remaining stops earlier by the same amount.
 function driverMinutes(value){const match=String(value||'').match(/^(\d{1,2}):(\d{2})/);return match?Number(match[1])*60+Number(match[2]):null;}

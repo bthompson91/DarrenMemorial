@@ -181,7 +181,7 @@ async function renderDriver(encoded){
 // Real directions stay with the driver's own phone (venue name tap).
 let driverState=null;
 async function geocodeStop(s){
- for(const q of [s[4],s[1]].filter(Boolean)){
+ for(const q of [s[4],s[1],s[1]&&s[1]+' Melbourne'].filter(Boolean)){
   const key='geocode-'+q.toLowerCase();let hit=null;try{hit=JSON.parse(localStorage.getItem(key));}catch{}
   if(Array.isArray(hit))return hit;
   try{
@@ -254,7 +254,7 @@ function updateDriverMap(changed){
  if(pins[changed]){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[changed][5])?run.stops[changed][5]:'';pins[changed].setIcon(pinIcon(changed,bg,done.has(changed)));}
  const target=nextStopIndex();
  // Starts on the whole run; a tick zooms to that stop and the next one only.
- if(done.has(changed)&&coords[changed]){const pair=[coords[changed],target>=0?coords[target]:null].filter(Boolean);if(pair.length>1)map.flyToBounds(L.latLngBounds(pair).pad(0.25),{maxZoom:16});else map.flyTo(pair[0],15);}
+ if(done.has(changed)){const pair=[coords[changed],target>=0?coords[target]:null].filter(Boolean);if(pair.length>1)map.flyToBounds(L.latLngBounds(pair).pad(0.25),{maxZoom:16});else if(pair.length)map.flyTo(pair[0],15);}
  else if(route)map.flyToBounds(L.latLngBounds(route).pad(0.08));
  if(!truck||target<0||!coords[target])return;
  const from=truck.getLatLng(),to=L.latLng(coords[target]);

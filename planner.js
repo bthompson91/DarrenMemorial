@@ -201,7 +201,7 @@ async function showVenueMap(index){
  document.body.append(overlay);
  const hasPin=Number.isFinite(q.lat)&&Number.isFinite(q.lng);
  const map=L.map(overlay.querySelector('.venue-map')).setView(hasPin?[q.lat,q.lng]:[-37.81,144.96],hasPin?17:12);
- L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+ L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap contributors © CARTO'}).addTo(map);
  let marker=null;
  const readout=()=>{overlay.querySelector('[data-coords]').textContent=marker?marker.getLatLng().lat.toFixed(6)+', '+marker.getLatLng().lng.toFixed(6):'No pin yet. Click the map or search.';};
  const place=latlng=>{if(marker)marker.setLatLng(latlng);else{marker=L.marker(latlng,{draggable:true}).addTo(map);marker.on('drag',readout);}readout();};
@@ -221,7 +221,7 @@ async function showVenueMap(index){
 async function initDriverMap(run,done){
  const el=$('driverMap');if(!el||!window.L)return;
  const map=L.map(el,{scrollWheelZoom:false}).setView([-37.81,144.96],11);
- L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+ L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap contributors © CARTO'}).addTo(map);
  driverState={map,pins:[],coords:[],route:null,routeIndex:[],truck:null,run,done};
  for(let i=0;i<run.stops.length;i++){
   const coord=C.driverCoords(run.stops[i][6])||await geocodeStop(run.stops[i]);driverState.coords[i]=coord;

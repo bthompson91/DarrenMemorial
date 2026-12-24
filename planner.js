@@ -234,8 +234,20 @@ async function initDriverMap(run,done){
  const map=L.map(el,{scrollWheelZoom:false}).setView([-37.81,144.96],11);
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri — Source: Esri, OpenStreetMap contributors'}).addTo(map);
  driverState={map,pins:[],coords:[],route:null,routeIndex:[],truck:null,truckIndex:-1,run,done};
+ // Config state first; if the link carries none, work it out from the stops.
+ let runState=run.state||'';
+ if(!runState){
+  const votes={};
+  for(let i=0;i<run.stops.length;i++){
+   if(/\bbase\b/i.test(run.stops[i][1]||''))continue;
+   const exact=C.driverCoords(run.stops[i][6]);if(exact){driverState.coords[i]=exact;continue;}
+   const info=await geocodeInfo(run.stops[i]);
+   if(info){driverState.coords[i]=info.coord;if(info.state)votes[info.state]=(votes[info.state]||0)+1;}
+  }
+  runState=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
+ }
  for(let i=0;i<run.stops.length;i++){
-  const coord=C.driverCoords(run.stops[i][6])||await geocodeStop(run.stops[i],run.state);driverState.coords[i]=coord;
+  const coord=driverState.coords[i]||C.driverCoords(run.stops[i][6])||await geocodeStop(run.stops[i],runState);driverState.coords[i]=coord;
   if(coord){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[i][5])?run.stops[i][5]:'';driverState.pins[i]=L.marker(coord,{icon:pinIcon(i,bg,done.has(i),i===run.stops.findIndex((s,j)=>!done.has(j)))}).addTo(map);}
  }
  const points=driverState.coords.filter(Boolean);

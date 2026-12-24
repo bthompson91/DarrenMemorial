@@ -121,7 +121,18 @@ function scheduleClone(scheduleTable){const copy=scheduleTable.cloneNode(true);c
 // Leading 1 = deflated, 0 = raw, for browsers without CompressionStream.
 const b64url=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function driverUrl(payload){const json=new TextEncoder().encode(JSON.stringify(payload));let encoded;if(window.CompressionStream){const stream=new Blob([json]).stream().pipeThrough(new CompressionStream('deflate'));encoded='1'+b64url(new Uint8Array(await new Response(stream).arrayBuffer()));}else encoded='0'+b64url(json);return location.origin+location.pathname+'#driver='+encoded;}
-async function decodeDriver(encoded){const bytes=Uint8Array.from(atob(encoded.slice(1).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));let json;if(encoded[0]==='1')json=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).text();else if(encoded[0]==='0')json=new TextDecoder().decode(bytes);else throw Error('Unknown driver link format.');return C.parseDriverPayload(JSON.parse(json));}
+async function decodeDriver(encoded){
+ // Forgiving decode: chat/email clients mangle links, and the early mock
+ // link had no format prefix. Pad, strip whitespace, and if the first
+ // character is not a format marker, treat the whole string as deflated.
+ let format=encoded[0],body=encoded.slice(1);
+ if(format!=='0'&&format!=='1'){format='1';body=encoded;}
+ body=body.replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/');
+ while(body.length%4)body+='=';
+ const bytes=Uint8Array.from(atob(body),c=>c.charCodeAt(0));
+ let json;if(format==='1')json=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).text();else json=new TextDecoder().decode(bytes);
+ return C.parseDriverPayload(JSON.parse(json));
+}
 function showDriverQr(title,url){
  const overlay=document.createElement('div');overlay.className='driver-qr-overlay';
  overlay.innerHTML=`<div class="driver-qr"><h2>${E(title)}</h2><p>Driver scans this with the iPad camera. The day loads ready to tick off, and tapping a venue opens Apple Maps directions.</p><canvas></canvas><p>${E(url)}</p><button type="button" data-copy>Copy link</button> <button type="button" data-close>Close</button></div>`;

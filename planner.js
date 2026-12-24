@@ -166,7 +166,7 @@ async function renderDriver(encoded){
   const call=e.target.closest('.driver-call');
   if(call){
    const overlay=document.createElement('div');overlay.className='driver-qr-overlay';
-   overlay.innerHTML=`<div class="driver-qr"><h2>Call ${E(call.dataset.site)}</h2><p>Scan with your phone camera to call ${E(call.dataset.phone)}.</p><canvas></canvas><p><button type="button" data-close>Close</button></p></div>`;
+   overlay.innerHTML=`<div class="driver-qr"><h2>Call ${E(call.dataset.site)}</h2><p>Scan with your phone camera, or tap to call ${E(call.dataset.phone)}.</p><canvas></canvas><p><a class="driver-call-link" href="tel:${E(call.dataset.phone)}">📞 Call ${E(call.dataset.phone)}</a></p><p><button type="button" data-close>Close</button></p></div>`;
    document.body.append(overlay);
    drawQr(overlay.querySelector('canvas'),'tel:'+call.dataset.phone);
    overlay.addEventListener('click',ev=>{if(ev.target.closest('[data-close]')||ev.target===overlay)overlay.remove();});

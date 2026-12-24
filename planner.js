@@ -169,6 +169,7 @@ function downloadTransferBooklet(pages,date,runVehicle,scheduleTable,crewed=fals
    }
    const orderHead=[
     [{content:'Transfer Order ID:',styles:{fontStyle:'bold'}},{content:order.id,colSpan:4}],
+    [{content:'Transfer Date:',styles:{fontStyle:'bold'}},{content:(order.dates||[]).map(displayDate).join(', '),colSpan:4}],
     [{content:'From Site:',styles:{fontStyle:'bold'}},order.fromSite,{content:'To Site:',styles:{fontStyle:'bold'}},order.toSite,''],
     [{content:'Transfer Description:',styles:{fontStyle:'bold'}},{content:order.description,colSpan:4}]
    ];
@@ -182,7 +183,7 @@ function downloadTransferBooklet(pages,date,runVehicle,scheduleTable,crewed=fals
     const cells=[item.productId,item.itemDescription,item.quantity,displayDate(item.date),displayDate(item.returnDate)];
     itemBody.push(item.picklistOrder?cells.map(c=>({content:c,styles:{fillColor:[255,200,100]}})):cells);
    }
-   doc.autoTable({...tableOptions,startY:y,head:[['Product ID','Item Description','Qty','Prep Date','Return Date']],body:itemBody,theme:'grid',styles:{font:'helvetica',fontSize:10,textColor:[0,0,0],cellPadding:2,overflow:'linebreak',valign:'top',lineColor:[0,0,0],lineWidth:.3},headStyles:{fillColor:[255,255,255],textColor:[0,0,0],fontStyle:'bold'},columnStyles:{0:{cellWidth:32},2:{cellWidth:18},3:{cellWidth:29},4:{cellWidth:29}},rowPageBreak:'avoid'});
+   doc.autoTable({...tableOptions,startY:y,head:[['Product ID','Item Description','Qty','Dispatch Date','Return Date']],body:itemBody,theme:'grid',styles:{font:'helvetica',fontSize:10,textColor:[0,0,0],cellPadding:2,overflow:'linebreak',valign:'top',lineColor:[0,0,0],lineWidth:.3},headStyles:{fillColor:[255,255,255],textColor:[0,0,0],fontStyle:'bold'},columnStyles:{0:{cellWidth:32},2:{cellWidth:18},3:{cellWidth:29},4:{cellWidth:29}},rowPageBreak:'avoid'});
    y=doc.lastAutoTable.finalY+5;
   }
  }

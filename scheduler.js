@@ -222,7 +222,7 @@ function transferKey(value){const id=String(value||'').trim(),match=/^(.*?)(\d+)
 function transfersWithReturns(rows){const all=rows.slice(),explicit=new Set(rows.map(r=>JSON.stringify([transferKey(r.orderId),r.date])));for(const row of rows){if(!row.returnDate)continue;const match=/^(.*?)(\d+)$/.exec(row.orderId);if(!match)continue; // a return that cannot be derived is skipped, not a reason to reject the booklet
   const number=Number(match[2]);if(!Number.isSafeInteger(number))continue;const orderId=match[1]+String(number+1).padStart(match[2].length,'0');if(explicit.has(JSON.stringify([transferKey(orderId),row.returnDate])))continue;all.push({...row,orderId,orderDescription:'Return: '+row.orderDescription,status:'Return (derived)',fromSite:row.toSite,toSite:row.fromSite,date:row.returnDate,returnDate:''});}return all;}
 function consolidateTransferItems(items){const merged=[],indexes=new Map();for(const item of items){const quantity=Number(item.quantity);if(!Number.isSafeInteger(quantity)){merged.push(item);continue;}const key=JSON.stringify([item.productId,item.itemDescription,item.date,item.returnDate]),index=indexes.get(key);if(index===undefined){indexes.set(key,merged.length);merged.push({...item,quantity:String(quantity)});continue;}const total=Number(merged[index].quantity)+quantity;if(Number.isSafeInteger(total))merged[index].quantity=String(total);else merged.push(item);}return merged;}
-function transferBooklet(stops,activities,transferRows,date,vehicleId,timeForStop,colorForStop,ignoreTransferDate=false,picklist,onlyStopIds=null){
+function transferBooklet(stops,activities,transferRows,date,vehicleId,timeForStop,colorForStop,courier=false,picklist,onlyStopIds=null){
  const availableRows=transfersWithReturns(transferRows),pages=[];
  const addPage=(stop)=>{let page=pages[pages.length-1];if(!page||page.venue!==stop.site){page={venue:stop.site,color:colorForStop?.(stop),direction:'',time:null,stops:[],orders:[],warnings:[],seen:new Set()};pages.push(page);}return page;};
  const scheduled=stops.filter(s=>s.date===date&&s.vehicle===vehicleId&&!s.job&&s.ids.length&&(!onlyStopIds||onlyStopIds.includes(s.id))).sort((a,b)=>timeForStop(a)-timeForStop(b));
@@ -233,9 +233,10 @@ function transferBooklet(stops,activities,transferRows,date,vehicleId,timeForSto
    const activity=activities.find(a=>a.id===id),directionHint=activity?.kind==='Receive'?'Drop-off':'Pickup';
    if(!activity||!activity.ref){addStop(directionHint);page.warnings.push({id:'Unknown transfer',text:'Transfer details are missing from the schedule. Please check R2 for details.'});continue;}
    const key=transferKey(activity.ref);
-   let rows;
-   if(ignoreTransferDate){rows=transferRows.filter(r=>transferKey(r.orderId)===key);if(!rows.length)rows=availableRows.filter(r=>transferKey(r.orderId)===key);}
-   else rows=availableRows.filter(r=>transferKey(r.orderId)===key&&r.date===date);
+   // Items match by transfer ID only: the report dispatch date often
+   // differs from the scheduled run date. Derived returns are the fallback.
+   let rows=transferRows.filter(r=>transferKey(r.orderId)===key);
+   if(!rows.length)rows=availableRows.filter(r=>transferKey(r.orderId)===key);
    if(!rows.length){addStop(directionHint);page.warnings.push({id:activity.ref,text:`Transfer ${activity.ref} is missing. Please check R2 for details.`});continue;}
    const routes=new Set(rows.map(r=>JSON.stringify([r.fromSite,r.toSite])));
    if(routes.size!==1){addStop(directionHint);page.warnings.push({id:activity.ref,text:`Transfer ${activity.ref} has inconsistent route details. Please check R2 for details.`});continue;}
@@ -247,13 +248,13 @@ function transferBooklet(stops,activities,transferRows,date,vehicleId,timeForSto
    page.seen.add(seenKey);
    const items=consolidateTransferItems(rows).map(item=>{const hit=picklist?.[JSON.stringify([key,item.productId])];return hit?{...item,kit:hit.kit,picklistOrder:hit.orderNo,picklistDesc:hit.orderDesc}:item;});
    const picklistOrders=[...new Map(items.filter(i=>i.picklistOrder).map(i=>[i.picklistOrder,i.picklistDesc])).entries()].map(([orderNo,orderDesc])=>({orderNo,orderDesc}));
-   page.orders.push({id:rows[0].orderId,direction,time,fromSite:rows[0].fromSite,toSite:rows[0].toSite,description:rows[0].orderDescription,status:rows[0].status,items,picklistOrders});
+   page.orders.push({id:rows[0].orderId,direction,time,fromSite:rows[0].fromSite,toSite:rows[0].toSite,description:rows[0].orderDescription,status:rows[0].status,dates:[...new Set(rows.map(r=>r.date).filter(Boolean))].sort(),items,picklistOrders});
   }
  }
  // Base jobs with picklist items get their own page, like a transfer page,
- // but only in the vehicle booklet (never the Uber courier form, which uses
- // ignoreTransferDate). Jobs with no items (e.g. Dump jobs) get no page.
- if(!ignoreTransferDate){
+ // but only in the vehicle booklet (never the Uber courier form).
+ // Jobs with no items (e.g. Dump jobs) get no page.
+ if(!courier){
   const jobStops=stops.filter(s=>s.date===date&&s.vehicle===vehicleId&&s.job&&s.ids.length&&(!onlyStopIds||onlyStopIds.includes(s.id))).sort((a,b)=>timeForStop(a)-timeForStop(b));
   // One page per order per vehicle-day: the Delivery and Pick up jobs are
   // separate stops but share the order's item list, so a second stop for

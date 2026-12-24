@@ -188,7 +188,7 @@ const pinIcon=(i,bg,isDone)=>L.divIcon({className:'driver-pin-wrap',html:`<div c
 async function showVenueMap(index){
  const q=S.config.venues[index];if(!q||!window.L)return;
  const overlay=document.createElement('div');overlay.className='driver-qr-overlay';
- overlay.innerHTML=`<div class="driver-qr venue-map-box"><h2>Loading dock pin: ${E(q.name)}</h2><p>Search, click the map, then drag the pin to the exact dock.</p><div class="toolbar"><input type="search" data-search value="${E(q.address||q.name)}" aria-label="Search place or address"><button type="button" data-find>Search</button></div><div class="venue-map"></div><p data-coords></p><button type="button" data-save>Save pin</button> <button type="button" data-clear>Clear pin</button> <button type="button" data-close>Close</button></div>`;
+ overlay.innerHTML=`<div class="driver-qr venue-map-box"><h2>Loading dock pin: ${E(q.name)}</h2><p>Search, click the map, then drag the pin to the exact dock.</p><div class="toolbar"><input type="search" data-search value="${E(q.name)}" aria-label="Search place or address"><button type="button" data-find>Search</button></div><div class="venue-map"></div><p data-coords></p><button type="button" data-save>Save pin</button> <button type="button" data-clear>Clear pin</button> <button type="button" data-close>Close</button></div>`;
  document.body.append(overlay);
  const hasPin=Number.isFinite(q.lat)&&Number.isFinite(q.lng);
  const map=L.map(overlay.querySelector('.venue-map')).setView(hasPin?[q.lat,q.lng]:[-37.81,144.96],hasPin?17:12);
@@ -196,7 +196,9 @@ async function showVenueMap(index){
  let marker=null;
  const readout=()=>{overlay.querySelector('[data-coords]').textContent=marker?marker.getLatLng().lat.toFixed(6)+', '+marker.getLatLng().lng.toFixed(6):'No pin yet. Click the map or search.';};
  const place=latlng=>{if(marker)marker.setLatLng(latlng);else{marker=L.marker(latlng,{draggable:true}).addTo(map);marker.on('drag',readout);}readout();};
- if(hasPin)place([q.lat,q.lng]);else{const found=await geocodeStop(['',q.name,'','',q.address||'']);if(found&&document.body.contains(overlay)){map.setView(found,17);place(found);}}
+ // Head start from the venue name (a public place); the dock address often
+ // does not geocode, and the pin gets dragged to the dock from there.
+ if(hasPin)place([q.lat,q.lng]);else{const found=await geocodeStop(['',q.address||'','','',q.name]);if(found&&document.body.contains(overlay)){map.setView(found,17);place(found);}}
  readout();
  setTimeout(()=>map.invalidateSize(),50);
  map.on('click',e=>place(e.latlng));

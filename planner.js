@@ -223,7 +223,7 @@ async function initDriverMap(run,done){
  const el=$('driverMap');if(!el||!window.L)return;
  const map=L.map(el,{scrollWheelZoom:false}).setView([-37.81,144.96],11);
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri — Source: Esri, OpenStreetMap contributors'}).addTo(map);
- driverState={map,pins:[],coords:[],route:null,routeIndex:[],truck:null,run,done};
+ driverState={map,pins:[],coords:[],route:null,routeIndex:[],truck:null,truckIndex:-1,run,done};
  for(let i=0;i<run.stops.length;i++){
   const coord=C.driverCoords(run.stops[i][6])||await geocodeStop(run.stops[i]);driverState.coords[i]=coord;
   if(coord){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[i][5])?run.stops[i][5]:'';driverState.pins[i]=L.marker(coord,{icon:pinIcon(i,bg,done.has(i),i===run.stops.findIndex((s,j)=>!done.has(j)))}).addTo(map);}
@@ -246,7 +246,7 @@ async function initDriverMap(run,done){
  });
  map.fitBounds(L.latLngBounds(route).pad(0.08));
  const at=truckStopIndex();
- if(at>=0&&driverState.coords[at])driverState.truck=L.marker(driverState.coords[at],{icon:L.divIcon({className:'driver-truck-wrap',html:'<div class="driver-truck">🚚</div>',iconSize:[36,36],iconAnchor:[18,18]}),zIndexOffset:1000}).addTo(map);
+ driverState.truckIndex=at;if(at>=0&&driverState.coords[at])driverState.truck=L.marker(driverState.coords[at],{icon:L.divIcon({className:'driver-truck-wrap',html:'<div class="driver-truck">🚚</div>',iconSize:[36,36],iconAnchor:[18,18]}),zIndexOffset:1000}).addTo(map);
 }
 function truckStopIndex(){if(!driverState)return -1;const{run,done,coords}=driverState;for(let i=run.stops.length-1;i>=0;i--)if(done.has(i)&&coords[i])return i;for(let i=0;i<run.stops.length;i++)if(coords[i])return i;return -1;}
 function nextStopIndex(){if(!driverState)return -1;const{run,done,coords}=driverState;for(let i=0;i<run.stops.length;i++)if(!done.has(i)&&coords[i])return i;for(let i=run.stops.length-1;i>=0;i--)if(coords[i])return i;return -1;}
@@ -255,17 +255,21 @@ function updateDriverMap(changed){
  const{map,run,done,pins,coords,route,routeIndex,truck}=driverState;
  const nextIdx=run.stops.findIndex((s,j)=>!done.has(j));pins.forEach((pin,j)=>{if(pin){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[j][5])?run.stops[j][5]:'';pin.setIcon(pinIcon(j,bg,done.has(j),j===nextIdx));}});
  const target=nextStopIndex();
- // Starts on the whole run; a tick zooms to that stop and the next one only.
- if(done.has(changed)){const pair=[coords[changed],target>=0?coords[target]:null].filter(Boolean);if(pair.length>1)map.flyToBounds(L.latLngBounds(pair).pad(0.25),{maxZoom:16});else if(pair.length)map.flyTo(pair[0],15);}
- else if(route)map.flyToBounds(L.latLngBounds(route).pad(0.08));
  const truckAt=truckStopIndex();
- if(!truck||truckAt<0||!coords[truckAt])return;
+ const zoom=()=>{
+  // After the drive: frame the ticked stop (truck) and the next destination (pin).
+  if(done.has(changed)){const pair=[coords[changed],target>=0?coords[target]:null].filter(Boolean);if(pair.length>1)map.flyToBounds(L.latLngBounds(pair).pad(0.25),{maxZoom:16});else if(pair.length)map.flyTo(pair[0],15);}
+  else if(route)map.flyToBounds(L.latLngBounds(route).pad(0.08));
+ };
+ if(!truck||truckAt<0||!coords[truckAt]){zoom();return;}
+ const fromIndex=driverState.truckIndex??truckAt;
+ driverState.truckIndex=truckAt;
  const from=truck.getLatLng(),to=L.latLng(coords[truckAt]);
  let path=[from,to];
- if(route&&routeIndex[changed]>=0&&routeIndex[truckAt]>=0&&changed!==truckAt){
-  const a=Math.min(routeIndex[changed],routeIndex[truckAt]),b=Math.max(routeIndex[changed],routeIndex[truckAt]);
+ if(route&&routeIndex[fromIndex]>=0&&routeIndex[truckAt]>=0&&fromIndex!==truckAt){
+  const a=Math.min(routeIndex[fromIndex],routeIndex[truckAt]),b=Math.max(routeIndex[fromIndex],routeIndex[truckAt]);
   path=route.slice(a,b+1).map(p=>L.latLng(p));
-  if(routeIndex[changed]>routeIndex[truckAt])path.reverse();
+  if(routeIndex[fromIndex]>routeIndex[truckAt])path.reverse();
   path=[from,...path,to];
  }
  const start=performance.now(),duration=1400;
@@ -273,7 +277,7 @@ function updateDriverMap(changed){
   const t=Math.min(1,(now-start)/duration),pos=t*(path.length-1),j=Math.floor(pos),f=pos-j;
   const p1=path[j],p2=path[Math.min(j+1,path.length-1)];
   truck.setLatLng([p1.lat+(p2.lat-p1.lat)*f,p1.lng+(p2.lng-p1.lng)*f]);
-  if(t<1)requestAnimationFrame(step);
+  if(t<1)requestAnimationFrame(step);else zoom();
  };
  requestAnimationFrame(step);
 }

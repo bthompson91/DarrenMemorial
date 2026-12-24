@@ -128,9 +128,12 @@ function downloadTransferBooklet(pages,date,runVehicle,scheduleTable,crewed=fals
  const titleLines=doc.splitTextToSize(caption,pageWidth-margin*2);
  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(0,0,0);
  doc.text(titleLines,pageWidth/2,13,{align:'center'});
- const scheduleHead=[...scheduleCopy.tHead.rows[0].cells].map(cell=>cell.innerText.trim());
+ // The clone is detached, so innerText drops <br> line breaks (combined
+ // PICKUP/DROPOFF stops ran together). Convert breaks to newlines first.
+ const cellText=cell=>{const c=cell.cloneNode(true);c.querySelectorAll('br').forEach(n=>n.replaceWith(document.createTextNode('\n')));return c.textContent.trim();};
+ const scheduleHead=[...scheduleCopy.tHead.rows[0].cells].map(cellText);
  const scheduleRows=[...scheduleCopy.tBodies[0].rows];
- const scheduleBody=scheduleRows.map(row=>[...row.cells].map(cell=>cell.innerText.trim()));
+ const scheduleBody=scheduleRows.map(row=>[...row.cells].map(cellText));
  const rgb=value=>{let match=/^#([a-f\d]{6})$/i.exec(value);if(match)return [0,2,4].map(i=>parseInt(match[1].slice(i,i+2),16));match=/(\d+),\s*(\d+),\s*(\d+)/.exec(value);return match?match.slice(1).map(Number):null;};
  doc.autoTable({head:[scheduleHead],body:scheduleBody,startY:13+titleLines.length*8,margin:{left:margin,right:margin,bottom:margin},theme:'grid',styles:{font:'helvetica',fontSize:10,textColor:[0,0,0],cellPadding:2,overflow:'linebreak',valign:'top',lineColor:[0,0,0],lineWidth:.3},headStyles:{fillColor:[255,255,255],textColor:[0,0,0],fontStyle:'bold'},columnStyles:{0:{cellWidth:'wrap'},1:{cellWidth:'wrap'},3:{cellWidth:'wrap'}},didParseCell(data){if(data.section!=='body')return;const source=scheduleRows[data.row.index],fill=rgb(source.style.backgroundColor);if(fill)data.cell.styles.fillColor=fill;if(fill&&fill[0]===0&&fill[1]===89&&fill[2]===138)data.cell.styles.fillColor=[184,212,229];}});
  const drawVenueHeader=page=>{

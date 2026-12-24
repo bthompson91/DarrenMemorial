@@ -691,3 +691,4 @@ svg.leaflet-image-layer.leaflet-interactive path {
 .driver-stop.done{padding:6px}.driver-stop.done .driver-detail,.driver-stop.done .driver-contact{display:none}
 .driver-stop.done .driver-body{display:flex;gap:8px;align-items:baseline}.driver-stop.done .driver-site{font-size:15px}
 @media(max-width:900px){.driver-layout{flex-direction:column;height:auto}#driverMap{flex:none;height:42vh}.driver-stops{overflow:visible}}
+.venue-map-box{width:min(920px,96vw);text-align:left}.venue-map{height:55vh;border-radius:10px;margin:8px 0;z-index:0}.venue-map-box input[type=search]{flex:1;min-width:220px}

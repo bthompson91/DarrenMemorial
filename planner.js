@@ -435,6 +435,11 @@ async function initDriverMap(run,done){
   }catch{}
  }
  driverState.route=route;
+ // Snap each pin to the nearest point on the driven route, so the pin sits
+ // exactly where the truck drives to, not at the raw geocode.
+ driverState.pins.forEach((pin,i)=>{const c=driverState.coords[i];if(!pin||!c||route.length<2)return;
+  let best=route[0],bd=Infinity;route.forEach(r=>{const d=(r[0]-c[0])**2+(r[1]-c[1])**2;if(d<bd){bd=d;best=r;}});
+  pin.setLngLat(ll(best));});
  prefetchTiles([...points,...route.filter((_,j)=>j%20===0)]);
  const drawRoute=()=>{if(map.getSource('route-todo'))return;
   const empty={type:'Feature',geometry:{type:'LineString',coordinates:[]}};

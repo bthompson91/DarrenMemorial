@@ -291,7 +291,7 @@ function pinElement(i,bg,isDone,isNext){
  else{el.className='driver-pin'+(isDone?' done':'');if(bg&&!isDone)el.style.background=bg;el.textContent=isDone?'✓':String(i+1);}
  return el;
 }
-function refreshPin(pin,i,bg,isDone,isNext){const el=pin.getElement();const fresh=pinElement(i,bg,isDone,isNext);el.className=fresh.className;el.style.background=fresh.style.background;el.textContent=fresh.textContent;pin.setOffset([0,0]);}
+function refreshPin(pin,i,bg,isDone,isNext){const el=pin.getElement();const fresh=pinElement(i,bg,isDone,isNext);el.className=fresh.className;el.style.background=fresh.style.background;el.textContent=fresh.textContent;pin.setOffset(isNext?[0,0]:[0,0]);pin.getElement().style.marginTop=isNext?'-20px':'0';}
 // Loading dock pin editor: search or click to place, drag to the exact dock.
 async function showVenueMap(index){
  const q=S.config.venues[index];if(!q||!window.maplibregl)return;
@@ -334,7 +334,7 @@ async function initDriverMap(run,done){
  }
  for(let i=0;i<run.stops.length;i++){
   const coord=driverState.coords[i]||C.driverCoords(run.stops[i][6])||await geocodeStop(run.stops[i],runState);driverState.coords[i]=coord;
-  if(coord){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[i][5])?run.stops[i][5]:'';const isNext=i===run.stops.findIndex((s,j)=>!done.has(j));driverState.pins[i]=new maplibregl.Marker({element:pinElement(i,bg,done.has(i),isNext),anchor:'center'}).setLngLat(ll(coord)).addTo(map);}
+  if(coord){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[i][5])?run.stops[i][5]:'';const isNext=i===run.stops.findIndex((s,j)=>!done.has(j));driverState.pins[i]=new maplibregl.Marker({element:pinElement(i,bg,done.has(i),isNext),anchor:isNext?'bottom':'center'}).setLngLat(ll(coord)).addTo(map);}
  }
  const points=driverState.coords.filter(Boolean);
  if(!points.length)return;

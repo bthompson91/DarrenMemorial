@@ -271,6 +271,10 @@ async function renderDriver(encoded){
  };
  const onboard=()=>{
   const load=new Map();
+  // Transfers delivered in this run but never picked up in it were loaded at base.
+  const picked=new Set(),deliveredIds=[];
+  run.stops.forEach(s=>{const t=stopTransfers(s);t.pickups.forEach(id=>picked.add(id));deliveredIds.push(...t.dropoffs);});
+  deliveredIds.forEach(id=>{if(!picked.has(id))load.set(id,(load.get(id)||0)+1);});
   run.stops.forEach((s,i)=>{if(!done.has(i))return;const t=stopTransfers(s);t.pickups.forEach(id=>load.set(id,(load.get(id)||0)+1));t.dropoffs.forEach(id=>{const n=(load.get(id)||0)-1;if(n>0)load.set(id,n);else load.delete(id);});
    if(i===run.stops.length-1&&/\bbase\b/i.test(s[1]))load.clear();});
   return load;

@@ -270,25 +270,25 @@ async function renderDriver(encoded){
   return{pickups,dropoffs};
  };
  const onboard=()=>{
-  const load=new Set();
-  run.stops.forEach((s,i)=>{if(!done.has(i))return;const t=stopTransfers(s);t.pickups.forEach(id=>load.add(id));t.dropoffs.forEach(id=>load.delete(id));
+  const load=new Map();
+  run.stops.forEach((s,i)=>{if(!done.has(i))return;const t=stopTransfers(s);t.pickups.forEach(id=>load.set(id,(load.get(id)||0)+1));t.dropoffs.forEach(id=>{const n=(load.get(id)||0)-1;if(n>0)load.set(id,n);else load.delete(id);});
    if(i===run.stops.length-1&&/\bbase\b/i.test(s[1]))load.clear();});
   return load;
  };
- let shownLoad=new Set();
+ let shownLoad=new Map();
  const renderLoad=(animate=true)=>{
   const el=document.querySelector('[data-truck-load]');if(!el)return;
   const load=onboard();
-  const delivered=[...shownLoad].filter(id=>!load.has(id));
+  const delivered=[...shownLoad].filter(id=>(load.get(id)||0)<shownLoad.get(id));
   const truckSvg=boxes=>`<span class="truck-outline"><svg viewBox="0 0 120 52" width="120" height="52" aria-label="Truck load">
     <rect x="2" y="4" width="72" height="34" fill="none" stroke="#1E3A5F" stroke-width="3"/>
     <path d="M74 16 h18 l12 12 v10 h-30 z" fill="none" stroke="#1E3A5F" stroke-width="3"/>
     <circle cx="20" cy="44" r="6" fill="#1E3A5F"/><circle cx="58" cy="44" r="6" fill="#1E3A5F"/><circle cx="92" cy="44" r="6" fill="#1E3A5F"/>
     ${boxes.map((b,i)=>`<text x="${8+(i%6)*11}" y="${34-Math.floor(i/6)*13}" font-size="12" class="truck-box${b.delivered?' delivered':''}">${b.delivered?'✓':'📦'}</text>`).join('')}
    </svg></span>`;
-  const render=()=>{el.innerHTML=truckSvg([...load].map(()=>({})));};
+  const render=()=>{el.innerHTML=truckSvg([...load].flatMap(([id,n])=>Array.from({length:n},()=>({}))));};
   if(animate&&delivered.length&&shownLoad.size){
-   el.innerHTML=truckSvg([...shownLoad].map(id=>({delivered:delivered.includes(id)})));
+   el.innerHTML=truckSvg([...shownLoad].flatMap(([id,n])=>Array.from({length:n},(_,k)=>({delivered:k>=(load.get(id)||0)}))));
    setTimeout(()=>{el.querySelectorAll('.delivered').forEach(n=>n.classList.add('snap'));setTimeout(render,450);},350);
   }else render();
   shownLoad=load;

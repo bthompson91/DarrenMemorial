@@ -295,12 +295,12 @@ async function renderDriver(encoded){
     <rect x="14" y="28" width="6" height="10" fill="#d1d5db" stroke="#6b7280"/>
     <circle cx="100" cy="44" r="6" fill="#111827"/><circle cx="62" cy="44" r="6" fill="#111827"/><circle cx="28" cy="44" r="6" fill="#111827"/>
     <circle cx="100" cy="44" r="2.5" fill="#d1d5db"/><circle cx="62" cy="44" r="2.5" fill="#d1d5db"/><circle cx="28" cy="44" r="2.5" fill="#d1d5db"/>
-    ${nextT.dropoffs.length?`<rect x="50" y="6" width="30" height="16" rx="4" fill="#c8ffc8"/><text x="65" y="18" font-size="12" font-weight="700" text-anchor="middle" fill="#14532d">-${nextT.dropoffs.length}</text>`:''}
-    ${nextT.pickups.length?`<rect x="122" y="18" width="26" height="16" rx="4" fill="#ffc8c8"/><text x="135" y="30" font-size="12" font-weight="700" text-anchor="middle" fill="#7f1d1d">+${nextT.pickups.length}</text>`:''}
 
-    ${boxes.map((b,i)=>`<text x="${100-(i%6)*11}" y="${34-Math.floor(i/6)*13}" font-size="12" class="truck-box${b.delivered?' delivered':''}">${b.delivered?'✓':'📦'}</text>`).join('')}
+    ${boxes.map((b,i)=>`${b.highlight?`<rect x="${98-(i%6)*11}" y="${23-Math.floor(i/6)*13}" width="13" height="13" rx="3" fill="#c8ffc8"/>`:''}<text x="${100-(i%6)*11}" y="${34-Math.floor(i/6)*13}" font-size="12" class="truck-box${b.delivered?' delivered':''}">${b.delivered?'✓':'📦'}</text>`).join('')}
+    ${nextT.pickups.map((id,i)=>`<rect x="${120+(i%2)*14}" y="${23-Math.floor(i/2)*13}" width="13" height="13" rx="3" fill="#ffc8c8"/><text x="${122+(i%2)*14}" y="${34-Math.floor(i/2)*13}" font-size="12">📦</text>`).join('')}
    </svg></span>`;
-  const render=()=>{el.innerHTML=truckSvg([...load].flatMap(([id,n])=>Array.from({length:n},()=>({}))));};
+  const render=()=>{const drop=new Map();nextT.dropoffs.forEach(id=>drop.set(id,(drop.get(id)||0)+1));
+   el.innerHTML=truckSvg([...load].flatMap(([id,n])=>Array.from({length:n},()=>{const h=(drop.get(id)||0)>0;if(h)drop.set(id,drop.get(id)-1);return{highlight:h};})));};
   if(animate&&delivered.length&&shownLoad.size){
    el.innerHTML=truckSvg([...shownLoad].flatMap(([id,n])=>Array.from({length:n},(_,k)=>({delivered:k>=(load.get(id)||0)}))));
    setTimeout(()=>{el.querySelectorAll('.delivered').forEach(n=>n.classList.add('snap'));setTimeout(render,450);},350);

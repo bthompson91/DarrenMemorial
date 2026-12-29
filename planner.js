@@ -271,7 +271,8 @@ async function renderDriver(encoded){
  };
  const onboard=()=>{
   const load=new Set();
-  run.stops.forEach((s,i)=>{if(!done.has(i))return;const t=stopTransfers(s);t.pickups.forEach(id=>load.add(id));t.dropoffs.forEach(id=>load.delete(id));});
+  run.stops.forEach((s,i)=>{if(!done.has(i))return;const t=stopTransfers(s);t.pickups.forEach(id=>load.add(id));t.dropoffs.forEach(id=>load.delete(id));
+   if(i===run.stops.length-1&&/\bbase\b/i.test(s[1]))load.clear();});
   return load;
  };
  let shownLoad=new Set();

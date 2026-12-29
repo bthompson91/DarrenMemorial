@@ -287,8 +287,6 @@ async function renderDriver(encoded){
   const nextStop=run.stops.find((s,i)=>!done.has(i));
   const nextT=nextStop?stopTransfers(nextStop):{pickups:[],dropoffs:[]};
   const truckSvg=boxes=>`<span class="truck-outline"><svg viewBox="0 0 150 52" width="235" height="82" aria-label="Truck load">
-    ${nextT.dropoffs.length?`<rect x="50" y="6" width="30" height="16" rx="4" fill="#c8ffc8"/><text x="65" y="18" font-size="12" font-weight="700" text-anchor="middle" fill="#14532d">-${nextT.dropoffs.length}</text>`:''}
-    ${nextT.pickups.length?`<rect x="122" y="18" width="26" height="16" rx="4" fill="#ffc8c8"/><text x="135" y="30" font-size="12" font-weight="700" text-anchor="middle" fill="#7f1d1d">+${nextT.pickups.length}</text>`:''}
     <rect x="46" y="4" width="72" height="34" fill="#e5e7eb" stroke="#374151" stroke-width="2"/>
     <rect x="46" y="30" width="72" height="4" fill="#dc2626"/><rect x="46" y="34" width="72" height="3" fill="#1d4ed8"/>
     <rect x="43" y="2" width="4" height="36" fill="#9ca3af"/>
@@ -297,6 +295,9 @@ async function renderDriver(encoded){
     <rect x="14" y="28" width="6" height="10" fill="#d1d5db" stroke="#6b7280"/>
     <circle cx="100" cy="44" r="6" fill="#111827"/><circle cx="62" cy="44" r="6" fill="#111827"/><circle cx="28" cy="44" r="6" fill="#111827"/>
     <circle cx="100" cy="44" r="2.5" fill="#d1d5db"/><circle cx="62" cy="44" r="2.5" fill="#d1d5db"/><circle cx="28" cy="44" r="2.5" fill="#d1d5db"/>
+    ${nextT.dropoffs.length?`<rect x="50" y="6" width="30" height="16" rx="4" fill="#c8ffc8"/><text x="65" y="18" font-size="12" font-weight="700" text-anchor="middle" fill="#14532d">-${nextT.dropoffs.length}</text>`:''}
+    ${nextT.pickups.length?`<rect x="122" y="18" width="26" height="16" rx="4" fill="#ffc8c8"/><text x="135" y="30" font-size="12" font-weight="700" text-anchor="middle" fill="#7f1d1d">+${nextT.pickups.length}</text>`:''}
+
     ${boxes.map((b,i)=>`<text x="${100-(i%6)*11}" y="${34-Math.floor(i/6)*13}" font-size="12" class="truck-box${b.delivered?' delivered':''}">${b.delivered?'✓':'📦'}</text>`).join('')}
    </svg></span>`;
   const render=()=>{el.innerHTML=truckSvg([...load].flatMap(([id,n])=>Array.from({length:n},()=>({}))));};

@@ -219,7 +219,7 @@ function celebrate(){
  const colors=['#06b6d4','#16a34a','#1E3A5F','#f59e0b','#ec4899'];
  const bits=Array.from({length:180},()=>({x:Math.random()*canvas.width,y:-20-Math.random()*canvas.height*0.5,w:6+Math.random()*8,h:8+Math.random()*10,vy:2+Math.random()*3,vx:-1.5+Math.random()*3,r:Math.random()*Math.PI,vr:-0.1+Math.random()*0.2,c:colors[Math.floor(Math.random()*colors.length)]}));
  const banner=document.createElement('div');
- banner.textContent='🎉 Run complete. Nice work.';
+ banner.textContent='🎉 Run Complete!';
  banner.style.cssText='position:fixed;top:18%;left:50%;transform:translateX(-50%);background:#15803d;color:#fff;font:700 28px system-ui;padding:16px 28px;border-radius:14px;z-index:10000;box-shadow:0 8px 30px rgba(0,0,0,.35)';
  document.body.append(banner);
  const start=performance.now();
@@ -334,7 +334,7 @@ async function renderDriver(encoded){
    overlay.addEventListener('click',ev=>{if(ev.target.closest('[data-close]')||ev.target===overlay)overlay.remove();});
    return;
   }
-  const b=e.target.closest('.driver-tick');if(!b)return;const i=Number(b.dataset.i);if(done.has(i)){done.delete(i);delete ticks[i];}else{done.add(i);ticks[i]=Date.now();}saveTicks();b.textContent=done.has(i)?'✓':'';b.setAttribute('aria-pressed',String(done.has(i)));b.closest('.driver-stop').classList.toggle('done',done.has(i));refreshTimes();renderLoad();updateDriverMap(i);if(done.has(i)){beep(880);beep(1320,0.1);}if(done.size===run.stops.length){[523,659,784,1047].forEach((f,k)=>beep(f,k*0.16,0.35));celebrate();}else if(done.has(i))announce();
+  const b=e.target.closest('.driver-tick');if(!b)return;const i=Number(b.dataset.i);if(done.has(i)){done.delete(i);delete ticks[i];}else{done.add(i);ticks[i]=Date.now();}saveTicks();b.textContent=done.has(i)?'✓':'';b.setAttribute('aria-pressed',String(done.has(i)));b.closest('.driver-stop').classList.toggle('done',done.has(i));refreshTimes();renderLoad();updateDriverMap(i);if(done.has(i)){beep(880);beep(1320,0.1);}if(done.size===run.stops.length){[523,659,784,1047].forEach((f,k)=>beep(f,k*0.16,0.35));celebrate();if(soundOn&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Run Complete!');u.lang='en-AU';const v=speechSynthesis.getVoices().find(v=>v.lang==='en-AU');if(v)u.voice=v;speechSynthesis.speak(u);}}else if(done.has(i))announce();
  });
  initDriverMap(run,done);
 }

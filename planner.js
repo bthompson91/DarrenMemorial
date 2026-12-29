@@ -314,7 +314,10 @@ async function renderDriver(encoded){
    const entering=animate?Math.max(0,total-(shownTotal-deliveredCount)):0;
    el.innerHTML=truckSvg([...load].flatMap(([id,n])=>Array.from({length:n},()=>{const idx=i++;return{highlight:idx>=total-nextT.dropoffs.length,entering:idx>=total-entering,order:idx-(total-entering)};})));};
   if(animate&&delivered.length&&shownLoad.size){
-   el.innerHTML=truckSvg([...shownLoad].flatMap(([id,n])=>Array.from({length:n},(_,k)=>({delivered:k>=(load.get(id)||0)}))));
+   const shownTotal=[...shownLoad.values()].reduce((a,b)=>a+b,0);
+   const deliveredCount=[...shownLoad].reduce((a,[id,n])=>a+Math.max(0,n-(load.get(id)||0)),0);
+   let di=0;
+   el.innerHTML=truckSvg([...shownLoad].flatMap(([id,n])=>Array.from({length:n},()=>({delivered:di++>=shownTotal-deliveredCount}))));
    setTimeout(()=>{el.querySelectorAll('.delivered').forEach(n=>n.classList.add('snap'));setTimeout(render,2200);},400);
   }else render();
   shownLoad=load;

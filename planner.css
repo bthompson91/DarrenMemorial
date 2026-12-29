@@ -49,15 +49,12 @@ table.config-table td button:hover:not(:disabled),table.route-table td button:ho
 .driver-call-link{display:inline-block;font-size:22px;font-weight:700;padding:12px 28px;border:2px solid #15803d;border-radius:10px;color:#15803d;text-decoration:none}
 .driver-next-pin{width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:34px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
 
-.truck-box{display:inline-block;transition:opacity 2s,transform 2s}.truck-box.delivered{color:#15803d;font-weight:700}.truck-box.snap{opacity:0;transform:translateY(-8px) scale(.4) rotate(40deg)}
+.truck-box.delivered{color:#15803d;font-weight:700}.truck-box.snap{opacity:0;transform:translateY(-8px) scale(.4) rotate(40deg)}
 
 .truck-outline{display:inline-block;vertical-align:middle}.truck-outline text{transition:opacity .45s}
 
-@keyframes box-in{from{opacity:0;transform:translateX(var(--dx,26px))}to{opacity:1;transform:none}}
-.truck-box{animation:box-in 2s ease}
+to{opacity:1;transform:none}}
+
 .truck-box.snap{opacity:0;transform:translateX(var(--dx,30px))}
 
-.hl-green{filter:drop-shadow(0 0 2px #22c55e) drop-shadow(0 0 4px #22c55e) drop-shadow(0 0 6px #86efac)}
-.hl-pink{filter:drop-shadow(0 0 2px #ec4899) drop-shadow(0 0 4px #ec4899) drop-shadow(0 0 6px #f9a8d4)}
 
-.truck-box.static{animation:none}.truck-box.delivered{animation:none}

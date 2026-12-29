@@ -296,7 +296,7 @@ async function renderDriver(encoded){
     t.pickups.forEach(id=>sim.set(id,(sim.get(id)||0)+1));peak=Math.max(peak,total());});
    return peak;})();
   const cols=Math.max(3,Math.ceil((maxLoad+2)/2)),trailerW=cols*19+12,trailerX=48,backX=trailerX+trailerW;
-  const truckSvg=(boxes,hideNext=false)=>`<span class="truck-outline"><svg viewBox="0 0 ${backX+44} 78" width="${(backX+44)*1.55}" height="121" aria-label="Truck load">
+  const truckSvg=boxes=>`<span class="truck-outline"><svg viewBox="0 0 ${backX+44} 78" width="${(backX+44)*1.55}" height="121" aria-label="Truck load">
     <rect x="${trailerX}" y="2" width="${trailerW}" height="58" fill="#e5e7eb" stroke="#374151" stroke-width="2"/>
     <rect x="${trailerX}" y="50" width="${trailerW}" height="5" fill="#dc2626"/><rect x="${trailerX}" y="55" width="${trailerW}" height="5" fill="#1d4ed8"/>
     <rect x="44" y="0" width="5" height="60" fill="#9ca3af"/>
@@ -305,21 +305,11 @@ async function renderDriver(encoded){
     <rect x="12" y="44" width="7" height="16" fill="#d1d5db" stroke="#6b7280"/>
     <circle cx="${backX-14}" cy="68" r="8" fill="#111827"/><circle cx="${trailerX+16}" cy="68" r="8" fill="#111827"/><circle cx="30" cy="68" r="8" fill="#111827"/>
     <circle cx="${backX-14}" cy="68" r="3.5" fill="#d1d5db"/><circle cx="${trailerX+16}" cy="68" r="3.5" fill="#d1d5db"/><circle cx="30" cy="68" r="3.5" fill="#d1d5db"/>
-    ${boxes.map((b,i)=>`<text x="${trailerX+6+Math.floor(i/2)*19}" y="${45-(i%2)*17}" font-size="17" class="truck-box${b.delivered?' delivered':''}${b.entering?' entering':' static'}" style="--dx:${backX+24-(trailerX+6+Math.floor(i/2)*19)}px;${b.delivered?`transition-delay:${(boxes.length-i)*0.4}s`:b.entering?`animation-delay:${b.order*0.4}s`:''}">${b.delivered||b.highlight?'🟩':b.entering?'🟥':'🟦'}</text>`).join('')}
-    ${hideNext?'':nextT.pickups.map((id,i)=>`<text x="${backX+5+(i%2)*20}" y="${45-Math.floor(i/2)*17}" font-size="17" style="animation-delay:${i*0.12}s">🟥</text>`).join('')}
+    ${boxes.map((b,i)=>`<text x="${trailerX+6+Math.floor(i/2)*19}" y="${45-(i%2)*17}" font-size="17" >${b.highlight?'🟩':'🟦'}</text>`).join('')}
+    ${nextT.pickups.map((id,i)=>`<text x="${backX+5+(i%2)*20}" y="${45-Math.floor(i/2)*17}" font-size="17">🟥</text>`).join('')}
    </svg></span>`;
-  const render=(hideNext=false)=>{const total=[...load.values()].reduce((a,b)=>a+b,0);let i=0;
-   const shownTotal=[...shownLoad.values()].reduce((a,b)=>a+b,0);
-   const deliveredCount=[...shownLoad].reduce((a,[id,n])=>a+Math.max(0,n-(load.get(id)||0)),0);
-   const entering=animate&&hideNext?Math.max(0,total-(shownTotal-deliveredCount)):0;
-   el.innerHTML=truckSvg([...load].flatMap(([id,n])=>Array.from({length:n},()=>{const idx=i++;return{highlight:!hideNext&&idx>=total-nextT.dropoffs.length,entering:idx>=total-entering,order:idx-(total-entering)};})),hideNext);if(hideNext)setTimeout(()=>render(false),2400+entering*400);};
-  if(animate&&delivered.length&&shownLoad.size){
-   const shownTotal=[...shownLoad.values()].reduce((a,b)=>a+b,0);
-   const deliveredCount=[...shownLoad].reduce((a,[id,n])=>a+Math.max(0,n-(load.get(id)||0)),0);
-   let di=0;
-   el.innerHTML=truckSvg([...shownLoad].flatMap(([id,n])=>Array.from({length:n},()=>({delivered:di++>=shownTotal-deliveredCount}))));
-   setTimeout(()=>{el.querySelectorAll('.delivered').forEach(n=>n.classList.add('snap'));setTimeout(()=>render(true),2600);},400);
-  }else render(animate);
+  const total=[...load.values()].reduce((a,b)=>a+b,0);let i=0;
+  el.innerHTML=truckSvg([...load].flatMap(([id,n])=>Array.from({length:n},()=>({highlight:i++>=total-nextT.dropoffs.length}))));
   shownLoad=load;
  };
  const refreshTimes=()=>{for(const el of document.querySelectorAll('[data-time]')){const i=Number(el.dataset.time);el.innerHTML=(i+1)+' · '+timeLabel(i);}};

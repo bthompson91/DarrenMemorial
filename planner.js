@@ -318,12 +318,18 @@ async function initDriverMap(run,done){
  driverState.route=route;
  const drawRoute=()=>{if(map.getSource('route-todo'))return;
   const empty={type:'Feature',geometry:{type:'LineString',coordinates:[]}};
-  map.addSource('route-todo',{type:'geojson',lineMetrics:true,data:{type:'Feature',geometry:{type:'LineString',coordinates:route.map(ll)}}});
+  map.addSource('route-todo',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:route.map(ll)}}});
   map.addSource('route-done',{type:'geojson',data:empty});
-  map.addSource('route-current',{type:'geojson',data:empty});
-  map.addLayer({id:'route-todo',type:'line',source:'route-todo',paint:{'line-width':4,'line-opacity':0.9,'line-gradient':['interpolate',['linear'],['line-progress'],0,'#1E3A5F',1,'#bfbfbf']}});
-  map.addLayer({id:'route-done',type:'line',source:'route-done',paint:{'line-color':'#9ca3af','line-width':4,'line-opacity':0.35}});
-  map.addLayer({id:'route-current',type:'line',source:'route-current',layout:{'line-cap':'round'},paint:{'line-color':'#06b6d4','line-width':7,'line-opacity':0.95}});
+  map.addSource('route-current',{type:'geojson',lineMetrics:true,data:empty});
+  map.addLayer({id:'route-todo',type:'line',source:'route-todo',paint:{'line-color':'#1E3A5F','line-width':4,'line-opacity':0.9}});
+  map.addLayer({id:'route-done',type:'line',source:'route-done',paint:{'line-color':'#bfbfbf','line-width':4,'line-opacity':0.85}});
+  map.addLayer({id:'route-current',type:'line',source:'route-current',layout:{'line-cap':'round'},paint:{'line-width':7,'line-opacity':0.95,'line-gradient':['interpolate',['linear'],['line-progress'],0,'#06b6d4',1,'#06b6d4']}});
+  // Glow pulse travelling in the direction of travel.
+  let glowPhase=0;
+  const glow=()=>{if(!document.body.contains(map.getContainer()))return;glowPhase=(glowPhase+0.008)%1.3;const a=Math.max(0,glowPhase-0.3),b=Math.min(1,glowPhase),c=Math.min(1,glowPhase+0.05);
+   map.setPaintProperty('route-current','line-gradient',['interpolate',['linear'],['line-progress'],0,'#0891b2',a,'#06b6d4',b,'#a5f3fc',c,'#06b6d4',1,'#0891b2']);
+   requestAnimationFrame(glow);};
+  requestAnimationFrame(glow);
  };
  if(map.loaded())drawRoute();else map.on('load',drawRoute);
  // Monotonic: each stop matches a route point at or after the previous

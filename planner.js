@@ -325,9 +325,30 @@ async function initDriverMap(run,done){
   map.addLayer({id:'route-done',type:'line',source:'route-done',paint:{'line-color':'#9ca3af','line-width':4,'line-opacity':0.35}});
   map.addLayer({id:'route-current',type:'line',source:'route-current',layout:{'line-cap':'round'},paint:{'line-color':'#06b6d4','line-width':7,'line-opacity':0.95}});
   map.addLayer({id:'route-current-dash',type:'line',source:'route-current',layout:{'line-cap':'butt'},paint:{'line-color':'#16a34a','line-width':7,'line-opacity':0.95,'line-dasharray':[0,2,2]}});
-  // Barber pole: march the green dashes toward the next stop.
-  let dashStep=0;
-  const march=()=>{if(!document.body.contains(map.getContainer()))return;dashStep=(dashStep+0.08)%4;map.setPaintProperty('route-current-dash','line-dasharray',[dashStep,2,2-dashStep>0?2-dashStep:0.001,2].slice(0,3));requestAnimationFrame(march);};
+  // > > > chevrons, alternating aqua/green, marching toward the next stop.
+  map.addSource('route-chevrons',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'route-chevrons',type:'symbol',source:'route-chevrons',layout:{'text-field':'›','text-size':34,'text-font':['Noto Sans Bold'],'text-rotate':['get','bearing'],'text-rotation-alignment':'map','text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':['get','color'],'text-halo-color':'#ffffff','text-halo-width':1.5}});
+  let dashStep=0,chevPhase=0;
+  const march=()=>{
+   if(!document.body.contains(map.getContainer()))return;
+   dashStep=(dashStep+0.08)%4;
+   map.setPaintProperty('route-current-dash','line-dasharray',[dashStep,2,Math.max(0.001,2-dashStep)]);
+   chevPhase=(chevPhase+0.00035)%0.004;
+   const leg=driverState.currentLeg||[];
+   if(leg.length>1){
+    const features=[];let acc=chevPhase,idx=0;
+    for(let j=1;j<leg.length;j++){
+     const a=leg[j-1],b=leg[j],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+     while(acc<len){const f=acc/len,lat=a[0]+(b[0]-a[0])*f,lng=a[1]+(b[1]-a[1])*f;
+      const bearing=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
+      features.push({type:'Feature',properties:{bearing:90-bearing,color:idx++%2?'#16a34a':'#06b6d4'},geometry:{type:'Point',coordinates:[lng,lat]}});
+      acc+=0.004;}
+     acc-=len;
+    }
+    map.getSource('route-chevrons')?.setData({type:'FeatureCollection',features});
+   }
+   requestAnimationFrame(march);
+  };
   requestAnimationFrame(march);
   refreshRouteLegs();
  };
@@ -355,6 +376,7 @@ function refreshRouteLegs(){
  const doneEnd=truckAt>=0?routeIndex[truckAt]:0;
  const nextIdx=next>=0?routeIndex[next]:route.length-1;
  map.getSource('route-done').setData({type:'Feature',geometry:{type:'LineString',coordinates:seg(0,doneEnd)}});
+ driverState.currentLeg=doneEnd>=0&&nextIdx>doneEnd?route.slice(doneEnd,nextIdx+1):[];
  map.getSource('route-current').setData({type:'Feature',geometry:{type:'LineString',coordinates:seg(doneEnd,nextIdx)}});
  map.getSource('route-todo').setData({type:'Feature',geometry:{type:'LineString',coordinates:seg(nextIdx,route.length-1)}});
 }

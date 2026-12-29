@@ -316,7 +316,16 @@ async function initDriverMap(run,done){
   }catch{}
  }
  driverState.route=route;
- const drawRoute=()=>{if(map.getSource('route'))return;map.addSource('route',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:route.map(ll)}}});map.addLayer({id:'route',type:'line',source:'route',paint:{'line-color':'#1E3A5F','line-width':4,'line-opacity':0.8}});};
+ const drawRoute=()=>{if(map.getSource('route-todo'))return;
+  const empty={type:'Feature',geometry:{type:'LineString',coordinates:[]}};
+  map.addSource('route-todo',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:route.map(ll)}}});
+  map.addSource('route-done',{type:'geojson',data:empty});
+  map.addSource('route-current',{type:'geojson',data:empty});
+  map.addLayer({id:'route-todo',type:'line',source:'route-todo',paint:{'line-color':'#1E3A5F','line-width':4,'line-opacity':0.55}});
+  map.addLayer({id:'route-done',type:'line',source:'route-done',paint:{'line-color':'#9ca3af','line-width':4,'line-opacity':0.35}});
+  map.addLayer({id:'route-current',type:'line',source:'route-current',paint:{'line-color':'#f59e0b','line-width':7,'line-opacity':0.95}});
+  refreshRouteLegs();
+ };
  if(map.loaded())drawRoute();else map.on('load',drawRoute);
  driverState.routeIndex=driverState.coords.map(coord=>{
   if(!coord)return -1;let best=0,bestDist=Infinity;
@@ -330,12 +339,26 @@ async function initDriverMap(run,done){
 }
 function truckStopIndex(){if(!driverState)return -1;const{run,done,coords}=driverState;for(let i=run.stops.length-1;i>=0;i--)if(done.has(i)&&coords[i])return i;for(let i=0;i<run.stops.length;i++)if(coords[i])return i;return -1;}
 function nextStopIndex(){if(!driverState)return -1;const{run,done,coords}=driverState;for(let i=0;i<run.stops.length;i++)if(!done.has(i)&&coords[i])return i;for(let i=run.stops.length-1;i>=0;i--)if(coords[i])return i;return -1;}
+
+// Completed legs faded, current leg bright amber, rest normal.
+function refreshRouteLegs(){
+ if(!driverState?.route||!driverState.map.getSource('route-done'))return;
+ const{map,route,routeIndex}=driverState;
+ const truckAt=truckStopIndex(),next=nextStopIndex();
+ const seg=(a,b)=>a>=0&&b>=0&&b>a?route.slice(a,b+1).map(ll):[];
+ const doneEnd=truckAt>=0?routeIndex[truckAt]:0;
+ const nextIdx=next>=0?routeIndex[next]:route.length-1;
+ map.getSource('route-done').setData({type:'Feature',geometry:{type:'LineString',coordinates:seg(0,doneEnd)}});
+ map.getSource('route-current').setData({type:'Feature',geometry:{type:'LineString',coordinates:seg(doneEnd,nextIdx)}});
+ map.getSource('route-todo').setData({type:'Feature',geometry:{type:'LineString',coordinates:seg(nextIdx,route.length-1)}});
+}
 function updateDriverMap(changed){
  if(!driverState)return;
  const{map,run,done,pins,coords,route,routeIndex,truck}=driverState;
  const nextIdx=run.stops.findIndex((s,j)=>!done.has(j));pins.forEach((pin,j)=>{if(pin){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[j][5])?run.stops[j][5]:'';refreshPin(pin,j,bg,done.has(j),j===nextIdx);}});
  const target=nextStopIndex();
  const truckAt=truckStopIndex();
+ refreshRouteLegs();
  const zoom=()=>{
   // After the drive: frame the ticked stop (truck) and the next destination (pin).
   map.stop();

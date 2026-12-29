@@ -371,11 +371,11 @@ const ll=coord=>[coord[1],coord[0]]; // internal [lat,lng] -> MapLibre [lng,lat]
 function boundsOf(coords){const b=new maplibregl.LngLatBounds();coords.forEach(c=>b.extend(ll(c)));return b;}
 function pinElement(i,bg,isDone,isNext){
  const el=document.createElement('div');
- if(isNext){el.className='driver-next-pin';el.textContent='📍';}
+ if(isNext){el.className='driver-next-pin';el.innerHTML='<span></span>';}
  else{el.className='driver-pin'+(isDone?' done':'');if(bg&&!isDone)el.style.background=bg;el.textContent=isDone?'✓':String(i+1);}
  return el;
 }
-function refreshPin(pin,i,bg,isDone,isNext){const el=pin.getElement();const fresh=pinElement(i,bg,isDone,isNext);el.className=fresh.className;el.style.background=fresh.style.background;el.textContent=fresh.textContent;pin.setOffset([0,0]);pin.getElement().style.marginTop='0';}
+function refreshPin(pin,i,bg,isDone,isNext){const el=pin.getElement();const fresh=pinElement(i,bg,isDone,isNext);el.className=fresh.className;el.style.background=fresh.style.background;el.innerHTML=fresh.innerHTML;pin.setOffset([0,0]);pin.getElement().style.marginTop='0';}
 // Loading dock pin editor: search or click to place, drag to the exact dock.
 async function showVenueMap(index){
  const q=S.config.venues[index];if(!q||!window.maplibregl)return;

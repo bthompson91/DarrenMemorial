@@ -185,7 +185,7 @@ async function scanDriverUpdate(){
  }catch{status.textContent='Camera unavailable. Open the update link on this tablet instead, progress still carries over.';}
 }
 async function renderDriver(encoded){
- document.querySelector('nav')?.remove();document.querySelector('footer')?.remove();
+ document.querySelector('header')?.remove();document.querySelector('nav')?.remove();document.querySelector('footer')?.remove();
  let run;try{run=await decodeDriver(encoded);}catch(e){$('main').innerHTML=`<section class="driver"><h2>Driver run</h2><p>This link could not be read (${E(e.message)}). Ask for a fresh QR code.</p></section>`;return;}
  const key='driver-ticks-'+encoded;let ticks={};try{const saved=JSON.parse(localStorage.getItem(key));ticks=Array.isArray(saved)?Object.fromEntries(saved.filter(Number.isInteger).map(i=>[i,null])):(saved||{});}catch{}
  // Updated run from Joe: carry ticks over by stop identity (site + detail),

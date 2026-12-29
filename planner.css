@@ -52,3 +52,7 @@ table.config-table td button:hover:not(:disabled),table.route-table td button:ho
 .truck-box{display:inline-block;transition:opacity .45s,transform .45s}.truck-box.delivered{color:#15803d;font-weight:700}.truck-box.snap{opacity:0;transform:translateY(-8px) scale(.4) rotate(40deg)}
 
 .truck-outline{display:inline-block;vertical-align:middle}.truck-outline text{transition:opacity .45s}
+
+@keyframes box-in{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+.truck-box{animation:box-in .5s ease}
+.truck-box.snap{opacity:0;transform:translateX(30px)}

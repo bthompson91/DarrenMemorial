@@ -284,7 +284,11 @@ async function renderDriver(encoded){
   const el=document.querySelector('[data-truck-load]');if(!el)return;
   const load=onboard();
   const delivered=[...shownLoad].filter(id=>(load.get(id)||0)<shownLoad.get(id));
-  const truckSvg=boxes=>`<span class="truck-outline"><svg viewBox="0 0 120 52" width="190" height="82" aria-label="Truck load">
+  const nextStop=run.stops.find((s,i)=>!done.has(i));
+  const nextT=nextStop?stopTransfers(nextStop):{pickups:[],dropoffs:[]};
+  const truckSvg=boxes=>`<span class="truck-outline"><svg viewBox="0 0 150 52" width="235" height="82" aria-label="Truck load">
+    ${nextT.dropoffs.length?`<rect x="50" y="6" width="30" height="16" rx="4" fill="#c8ffc8"/><text x="65" y="18" font-size="12" font-weight="700" text-anchor="middle" fill="#14532d">-${nextT.dropoffs.length}</text>`:''}
+    ${nextT.pickups.length?`<rect x="122" y="18" width="26" height="16" rx="4" fill="#ffc8c8"/><text x="135" y="30" font-size="12" font-weight="700" text-anchor="middle" fill="#7f1d1d">+${nextT.pickups.length}</text>`:''}
     <rect x="46" y="4" width="72" height="34" fill="none" stroke="#1E3A5F" stroke-width="3"/>
     <path d="M46 16 h-18 l-12 12 v10 h30 z" fill="none" stroke="#1E3A5F" stroke-width="3"/>
     <circle cx="100" cy="44" r="6" fill="#1E3A5F"/><circle cx="62" cy="44" r="6" fill="#1E3A5F"/><circle cx="28" cy="44" r="6" fill="#1E3A5F"/>

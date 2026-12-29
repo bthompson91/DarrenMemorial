@@ -296,7 +296,7 @@ async function renderDriver(encoded){
     t.pickups.forEach(id=>sim.set(id,(sim.get(id)||0)+1));peak=Math.max(peak,total());});
    return peak;})();
   const cols=Math.max(3,Math.ceil((maxLoad+2)/2)),trailerW=cols*19+12,trailerX=48,backX=trailerX+trailerW;
-  const truckSvg=boxes=>`<span class="truck-outline"><svg viewBox="0 0 ${backX+44} 78" width="${(backX+44)*1.55}" height="121" aria-label="Truck load">
+  const truckSvg=(boxes,outside=0)=>`<span class="truck-outline"><svg viewBox="0 0 ${backX+44} 78" width="${(backX+44)*1.55}" height="121" aria-label="Truck load">
     <rect x="${trailerX}" y="2" width="${trailerW}" height="58" fill="#e5e7eb" stroke="#374151" stroke-width="2"/>
     <rect x="${trailerX}" y="50" width="${trailerW}" height="5" fill="#dc2626"/><rect x="${trailerX}" y="55" width="${trailerW}" height="5" fill="#1d4ed8"/>
     <rect x="44" y="0" width="5" height="60" fill="#9ca3af"/>
@@ -306,10 +306,10 @@ async function renderDriver(encoded){
     <circle cx="${backX-14}" cy="68" r="8" fill="#111827"/><circle cx="${trailerX+16}" cy="68" r="8" fill="#111827"/><circle cx="30" cy="68" r="8" fill="#111827"/>
     <circle cx="${backX-14}" cy="68" r="3.5" fill="#d1d5db"/><circle cx="${trailerX+16}" cy="68" r="3.5" fill="#d1d5db"/><circle cx="30" cy="68" r="3.5" fill="#d1d5db"/>
     ${boxes.map((b,i)=>`<text x="${trailerX+6+Math.floor(i/2)*19}" y="${45-(i%2)*17}" font-size="17" >${b.highlight?'🟩':'🟦'}</text>`).join('')}
-    ${nextT.pickups.map((id,i)=>`<text x="${backX+5+(i%2)*20}" y="${45-Math.floor(i/2)*17}" font-size="17">🟥</text>`).join('')}
+    ${Array.from({length:outside||nextT.pickups.length},(_,i)=>`<text x="${backX+5+(i%2)*20}" y="${45-Math.floor(i/2)*17}" font-size="17">🟥</text>`).join('')}
    </svg></span>`;
   const total=[...load.values()].reduce((a,b)=>a+b,0);let i=0;
-  el.innerHTML=truckSvg([...load].flatMap(([id,n])=>Array.from({length:n},()=>({highlight:i++>=total-nextT.dropoffs.length}))));
+  el.innerHTML=done.size===0?truckSvg([],total):truckSvg([...load].flatMap(([id,n])=>Array.from({length:n},()=>({highlight:i++>=total-nextT.dropoffs.length}))));
   shownLoad=load;
  };
  const refreshTimes=()=>{for(const el of document.querySelectorAll('[data-time]')){const i=Number(el.dataset.time);el.innerHTML=(i+1)+' · '+timeLabel(i);}};

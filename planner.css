@@ -53,9 +53,9 @@ table.config-table td button:hover:not(:disabled),table.route-table td button:ho
 
 .truck-outline{display:inline-block;vertical-align:middle}.truck-outline text{transition:opacity .45s}
 
-@keyframes box-in{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes box-in{from{opacity:0;transform:translateX(var(--dx,26px))}to{opacity:1;transform:none}}
 .truck-box{animation:box-in .5s ease}
-.truck-box.snap{opacity:0;transform:translateX(30px)}
+.truck-box.snap{opacity:0;transform:translateX(var(--dx,30px))}
 
 .hl-green{filter:drop-shadow(0 0 2px #22c55e) drop-shadow(0 0 4px #22c55e) drop-shadow(0 0 6px #86efac)}
 .hl-pink{filter:drop-shadow(0 0 2px #ec4899) drop-shadow(0 0 4px #ec4899) drop-shadow(0 0 6px #f9a8d4)}

@@ -380,11 +380,13 @@ function refreshPin(pin,i,bg,isDone,isNext){const el=pin.getElement();const fres
 async function showVenueMap(index){
  const q=S.config.venues[index];if(!q||!window.maplibregl)return;
  const overlay=document.createElement('div');overlay.className='driver-qr-overlay';
- overlay.innerHTML=`<div class="driver-qr venue-map-box"><h2>Loading dock pin: ${E(q.name)}</h2><p>Search, click the map, then drag the pin to the exact dock.</p><div class="toolbar"><input type="search" data-search value="${E(q.name)}" aria-label="Search place or address"><button type="button" data-find>Search</button></div><div class="venue-map"></div><p data-coords></p><button type="button" data-save>Save pin</button> <button type="button" data-clear>Clear pin</button> <button type="button" data-close>Close</button></div>`;
+ overlay.innerHTML=`<div class="driver-qr venue-map-box"><h2>Loading dock pin: ${E(q.name)}</h2><p>Search, click the map, then drag the pin to the exact dock. Approach point: road the truck must come from, for no-right-turn docks.</p><div class="toolbar"><input type="search" data-search value="${E(q.name)}" aria-label="Search place or address"><button type="button" data-find>Search</button></div><div class="venue-map"></div><p data-coords></p><button type="button" data-approach>Set approach point</button> <button type="button" data-save>Save pin</button> <button type="button" data-clear>Clear pin</button> <button type="button" data-close>Close</button></div>`;
  document.body.append(overlay);
  const hasPin=Number.isFinite(q.lat)&&Number.isFinite(q.lng);
  const map=new maplibregl.Map({container:overlay.querySelector('.venue-map'),style:MAP_STYLE,center:hasPin?[q.lng,q.lat]:[144.96,-37.81],zoom:hasPin?17:12,attributionControl:{compact:true}});
- let marker=null;
+ let marker=null,approachMarker=null,settingApproach=false;
+ const placeApproach=coord=>{if(approachMarker)approachMarker.setLngLat(ll(coord));else{const el=document.createElement('div');el.className='approach-pin';approachMarker=new maplibregl.Marker({element:el,draggable:true,anchor:'center',offset:[0,0]}).setLngLat(ll(coord)).addTo(map);}};
+ if(Number.isFinite(q.approachLat)&&Number.isFinite(q.approachLng))placeApproach([q.approachLat,q.approachLng]);
  const readout=()=>{const p=marker?.getLngLat();overlay.querySelector('[data-coords]').textContent=p?p.lat.toFixed(6)+', '+p.lng.toFixed(6):'No pin yet. Click the map or search.';};
  const place=coord=>{if(marker)marker.setLngLat(ll(coord));else{const el=document.createElement('div');el.className='driver-next-pin';el.innerHTML='<span></span>';marker=new maplibregl.Marker({element:el,draggable:true,anchor:'center',offset:[0,0]}).setLngLat(ll(coord)).addTo(map);marker.on('drag',readout);}readout();};
  // Head start from the venue name (a public place); the dock address often
@@ -392,11 +394,12 @@ async function showVenueMap(index){
  if(hasPin)place([q.lat,q.lng]);else{const found=await geocodeStop(['',q.address||'','','',q.name],configStateName());if(found&&document.body.contains(overlay)){map.jumpTo({center:ll(found),zoom:17});place(found);}}
  readout();
  setTimeout(()=>map.resize(),50);
- map.on('click',e=>place([e.lngLat.lat,e.lngLat.lng]));
+ map.on('click',e=>{if(settingApproach){placeApproach([e.lngLat.lat,e.lngLat.lng]);settingApproach=false;overlay.querySelector('[data-approach]').textContent='Set approach point';}else place([e.lngLat.lat,e.lngLat.lng]);});
  overlay.addEventListener('click',async e=>{
+  if(e.target.closest('[data-approach]')){settingApproach=true;e.target.textContent='Click road truck comes from';return;}
   if(e.target.closest('[data-close]')||e.target===overlay){map.remove();overlay.remove();return;}
   if(e.target.closest('[data-find]')){const query=overlay.querySelector('[data-search]').value.trim();if(!query)return;const found=await geocodeStop(['',query,'','',query]);if(found){map.jumpTo({center:ll(found),zoom:17});place(found);}else message('No map result for that search.');return;}
-  if(e.target.closest('[data-save]')){if(!marker){message('Place a pin first.');return;}const p=marker.getLngLat();q.lat=Number(p.lat.toFixed(6));q.lng=Number(p.lng.toFixed(6));save();render();map.remove();overlay.remove();message('Loading dock pin saved for '+q.name+'.');return;}
+  if(e.target.closest('[data-save]')){if(!marker){message('Place a pin first.');return;}const p=marker.getLngLat();q.lat=Number(p.lat.toFixed(6));q.lng=Number(p.lng.toFixed(6));const ap=approachMarker?.getLngLat();if(ap){q.approachLat=Number(ap.lat.toFixed(6));q.approachLng=Number(ap.lng.toFixed(6));}save();render();map.remove();overlay.remove();message('Loading dock pin saved for '+q.name+'.');return;}
   if(e.target.closest('[data-clear]')){delete q.lat;delete q.lng;save();render();map.remove();overlay.remove();message('Loading dock pin cleared for '+q.name+'.');}
  });
 }
@@ -421,7 +424,7 @@ async function initDriverMap(run,done){
   const coord=driverState.coords[i]||C.driverCoords(run.stops[i][6])||await geocodeStop(run.stops[i],runState);driverState.coords[i]=coord;
   if(coord){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[i][5])?run.stops[i][5]:'';const isNext=i===run.stops.findIndex((s,j)=>!done.has(j));driverState.pins[i]=new maplibregl.Marker({element:pinElement(i,bg,done.has(i),isNext),anchor:'center',offset:[0,0]}).setLngLat(ll(coord)).addTo(map);}
  }
- const points=driverState.coords.filter(Boolean);
+ const points=[];run.stops.forEach((s,i)=>{const ap=C.driverCoords(s[7]);if(ap&&driverState.coords[i])points.push(ap);if(driverState.coords[i])points.push(driverState.coords[i]);});
  if(!points.length)return;
  let route=points;
  if(points.length>1){
@@ -647,7 +650,7 @@ async function action(a,v){
   const scheduleTable=Array.from(document.querySelectorAll('table.schedule')).find(table=>table.querySelector('button[data-a="driverQr"]')?.dataset.v===v);
   if(!scheduleTable)throw Error('Could not find this vehicle schedule for the driver QR code.');
   const copy=scheduleClone(scheduleTable),title=copy.querySelector('caption')?.textContent.trim()||'Driver run';
-  const stops=[...copy.tBodies[0].rows].map(row=>{const cells=[...row.cells].map(cellText);const bg=/background-color:\s*(#[0-9a-f]{6})/i.exec(row.getAttribute('style')||'')?.[1]||'',q=venue(cells[1]);cells.push(q?.address||'',bg,Number.isFinite(q?.lat)&&Number.isFinite(q?.lng)?q.lat+','+q.lng:'');return cells;});
+  const stops=[...copy.tBodies[0].rows].map(row=>{const cells=[...row.cells].map(cellText);const bg=/background-color:\s*(#[0-9a-f]{6})/i.exec(row.getAttribute('style')||'')?.[1]||'',q=venue(cells[1]);cells.push(q?.address||'',bg,Number.isFinite(q?.lat)&&Number.isFinite(q?.lng)?q.lat+','+q.lng:'',Number.isFinite(q?.approachLat)&&Number.isFinite(q?.approachLng)?q.approachLat+','+q.approachLng:'');return cells;});
   showDriverQr(title,await driverUrl(C.driverPayload(title,stops,configStateName())));return;
  }
  if(a==='booklet'){

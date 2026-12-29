@@ -254,10 +254,41 @@ async function renderDriver(encoded){
  // no penalty framing either way.
  const shift=()=>{let last=-1;for(const i of done)if(i>last&&ticks[i]&&planned[i]!=null)last=i;if(last<0)return{last:-1,delta:0};const at=new Date(ticks[last]);return{last,delta:Math.round(at.getHours()*60+at.getMinutes()+at.getSeconds()/60-planned[last])};};
  const timeLabel=i=>{const{last,delta}=shift();return planned[i]!=null&&delta&&i>last&&!done.has(i)?C.driverTime(planned[i]+delta):E(run.stops[i][0]);};
- $('main').innerHTML=`<section class="driver"><h2>${E(run.title)} <button type="button" class="driver-update" data-scan-update>Scan update QR</button> <button type="button" class="driver-update" data-show-qr>Show QR for tablet</button></h2><div data-cache-bar hidden style="margin:4px 0 8px"><div style="height:10px;background:#e5e7eb;border-radius:5px;overflow:hidden"><div data-cache-fill style="height:100%;width:0;background:#06b6d4;transition:width .3s"></div></div><div data-cache-label style="font-size:13px;color:#374151;margin-top:2px"></div></div><div class="driver-layout"><div id="driverMap" aria-label="Map of stops"></div><div class="driver-right"><div class="driver-clock"><span data-clock></span></div><div class="driver-stops">${run.stops.map((s,i)=>{const bg=/^#[0-9a-f]{6}$/i.test(s[5])?s[5]:'',dark=bg&&parseInt(bg.slice(1,3),16)*0.299+parseInt(bg.slice(3,5),16)*0.587+parseInt(bg.slice(5,7),16)*0.114<128,phone=C.driverPhone(s[3]);return `<div class="driver-stop${done.has(i)?' done':''}${dark?' dark':''}"${bg?` style="background:${bg}"`:''}><button type="button" class="driver-tick" data-i="${i}" aria-pressed="${done.has(i)}" aria-label="Mark this stop done">${done.has(i)?'✓':''}</button><div class="driver-body"><div class="driver-time" data-time="${i}">${i+1} · ${timeLabel(i)}</div><a class="driver-site" href="https://maps.apple.com/?daddr=${encodeURIComponent(s[4]||s[1])}">${E(s[1])}</a>${s[4]?`<div class="driver-contact">${E(s[4])}</div>`:''}${s[2]?`<div class="driver-detail">${E(s[2]).replace(/\n/g,'<br>')}</div>`:''}${s[3]?`<div class="driver-contact">${E(s[3])}</div>`:''}</div>${phone?`<button type="button" class="driver-call" data-phone="${E(phone)}" data-site="${E(s[1])}" aria-label="Call ${E(s[1])} contact">📞 Call</button>`:''}</div>`;}).join('')}</div></div></div></section>`;
+ $('main').innerHTML=`<section class="driver"><h2>${E(run.title)} <button type="button" class="driver-update" data-scan-update>Scan update QR</button> <button type="button" class="driver-update" data-show-qr>Show QR for tablet</button></h2><div data-cache-bar hidden style="margin:4px 0 8px"><div style="height:10px;background:#e5e7eb;border-radius:5px;overflow:hidden"><div data-cache-fill style="height:100%;width:0;background:#06b6d4;transition:width .3s"></div></div><div data-cache-label style="font-size:13px;color:#374151;margin-top:2px"></div></div><div class="driver-layout"><div id="driverMap" aria-label="Map of stops"></div><div class="driver-right"><div class="driver-clock"><span data-clock></span> <span data-truck-load title="On board"></span></div><div class="driver-stops">${run.stops.map((s,i)=>{const bg=/^#[0-9a-f]{6}$/i.test(s[5])?s[5]:'',dark=bg&&parseInt(bg.slice(1,3),16)*0.299+parseInt(bg.slice(3,5),16)*0.587+parseInt(bg.slice(5,7),16)*0.114<128,phone=C.driverPhone(s[3]);return `<div class="driver-stop${done.has(i)?' done':''}${dark?' dark':''}"${bg?` style="background:${bg}"`:''}><button type="button" class="driver-tick" data-i="${i}" aria-pressed="${done.has(i)}" aria-label="Mark this stop done">${done.has(i)?'✓':''}</button><div class="driver-body"><div class="driver-time" data-time="${i}">${i+1} · ${timeLabel(i)}</div><a class="driver-site" href="https://maps.apple.com/?daddr=${encodeURIComponent(s[4]||s[1])}">${E(s[1])}</a>${s[4]?`<div class="driver-contact">${E(s[4])}</div>`:''}${s[2]?`<div class="driver-detail">${E(s[2]).replace(/\n/g,'<br>')}</div>`:''}${s[3]?`<div class="driver-contact">${E(s[3])}</div>`:''}</div>${phone?`<button type="button" class="driver-call" data-phone="${E(phone)}" data-site="${E(s[1])}" aria-label="Call ${E(s[1])} contact">📞 Call</button>`:''}</div>`;}).join('')}</div></div></div></section>`;
+
+ // On-board boxes: one 📦 per transfer picked up, removed on delivery.
+ const stopTransfers=s=>{
+  const pickups=[],dropoffs=[];
+  for(const line of String(s[2]||'').split('\n')){
+   const ids=line.match(/T\d+/g)||[];
+   if(/PICKUP/i.test(line))pickups.push(...ids);
+   else if(/DROPOFF|DROP-OFF/i.test(line))dropoffs.push(...ids);
+   else if(s[5]==='#ffc8c8')pickups.push(...ids);
+   else if(s[5]==='#c8ffc8')dropoffs.push(...ids);
+   else if(s[5]==='#ffc864')pickups.push(...ids);
+  }
+  return{pickups,dropoffs};
+ };
+ const onboard=()=>{
+  const load=new Set();
+  run.stops.forEach((s,i)=>{if(!done.has(i))return;const t=stopTransfers(s);t.pickups.forEach(id=>load.add(id));t.dropoffs.forEach(id=>load.delete(id));});
+  return load;
+ };
+ let shownLoad=new Set();
+ const renderLoad=(animate=true)=>{
+  const el=document.querySelector('[data-truck-load]');if(!el)return;
+  const load=onboard();
+  const delivered=[...shownLoad].filter(id=>!load.has(id));
+  const render=()=>{el.innerHTML='🚚'+[...load].map(()=>'<span class="truck-box">📦</span>').join('');};
+  if(animate&&delivered.length&&shownLoad.size){
+   el.innerHTML='🚚'+[...shownLoad].map(id=>delivered.includes(id)?'<span class="truck-box delivered">✓</span>':'<span class="truck-box">📦</span>').join('');
+   setTimeout(()=>{el.querySelectorAll('.delivered').forEach(n=>n.classList.add('snap'));setTimeout(render,450);},350);
+  }else render();
+  shownLoad=load;
+ };
  const refreshTimes=()=>{for(const el of document.querySelectorAll('[data-time]')){const i=Number(el.dataset.time);el.innerHTML=(i+1)+' · '+timeLabel(i);}};
  const clock=()=>{const n=new Date();document.querySelector('[data-clock]').textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+':'+String(n.getSeconds()).padStart(2,'0');};
- clock();setInterval(clock,1000);refreshTimes();
+ clock();setInterval(clock,1000);refreshTimes();renderLoad(false);
  $('main').addEventListener('click',e=>{
   if(e.target.closest('[data-scan-update]')){scanDriverUpdate();return;}
   if(e.target.closest('[data-show-qr]')){const overlay=document.createElement('div');overlay.className='driver-qr-overlay';overlay.innerHTML=`<div class="driver-qr"><h2>Updated run</h2><p>On the tablet, tap Scan update QR and point it at this code.</p><canvas></canvas><p><button type="button" data-close>Close</button></p></div>`;document.body.append(overlay);drawQr(overlay.querySelector('canvas'),location.href);overlay.addEventListener('click',ev=>{if(ev.target.closest('[data-close]')||ev.target===overlay)overlay.remove();});return;}
@@ -271,7 +302,7 @@ async function renderDriver(encoded){
    overlay.addEventListener('click',ev=>{if(ev.target.closest('[data-close]')||ev.target===overlay)overlay.remove();});
    return;
   }
-  const b=e.target.closest('.driver-tick');if(!b)return;const i=Number(b.dataset.i);if(done.has(i)){done.delete(i);delete ticks[i];}else{done.add(i);ticks[i]=Date.now();}saveTicks();b.textContent=done.has(i)?'✓':'';b.setAttribute('aria-pressed',String(done.has(i)));b.closest('.driver-stop').classList.toggle('done',done.has(i));refreshTimes();updateDriverMap(i);if(done.size===run.stops.length)celebrate();
+  const b=e.target.closest('.driver-tick');if(!b)return;const i=Number(b.dataset.i);if(done.has(i)){done.delete(i);delete ticks[i];}else{done.add(i);ticks[i]=Date.now();}saveTicks();b.textContent=done.has(i)?'✓':'';b.setAttribute('aria-pressed',String(done.has(i)));b.closest('.driver-stop').classList.toggle('done',done.has(i));refreshTimes();renderLoad();updateDriverMap(i);if(done.size===run.stops.length)celebrate();
  });
  initDriverMap(run,done);
 }

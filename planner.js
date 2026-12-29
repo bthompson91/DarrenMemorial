@@ -305,14 +305,14 @@ async function renderDriver(encoded){
     <rect x="12" y="44" width="7" height="16" fill="#d1d5db" stroke="#6b7280"/>
     <circle cx="${backX-14}" cy="68" r="8" fill="#111827"/><circle cx="${trailerX+16}" cy="68" r="8" fill="#111827"/><circle cx="30" cy="68" r="8" fill="#111827"/>
     <circle cx="${backX-14}" cy="68" r="3.5" fill="#d1d5db"/><circle cx="${trailerX+16}" cy="68" r="3.5" fill="#d1d5db"/><circle cx="30" cy="68" r="3.5" fill="#d1d5db"/>
-    ${boxes.map((b,i)=>`<text x="${trailerX+6+Math.floor(i/2)*19}" y="${45-(i%2)*17}" font-size="17" class="truck-box${b.delivered?' delivered':''}" style="--dx:${backX-(trailerX+6+Math.floor(i/2)*19)}px;${b.delivered?`animation-delay:${(boxes.length-i)*0.15}s`:''}">${b.delivered?'✓':b.highlight?'🟩':'🟦'}</text>`).join('')}
+    ${boxes.map((b,i)=>`<text x="${trailerX+6+Math.floor(i/2)*19}" y="${45-(i%2)*17}" font-size="17" class="truck-box${b.delivered?' delivered':''}" style="--dx:${backX-(trailerX+6+Math.floor(i/2)*19)}px;${b.delivered?`animation-delay:${(boxes.length-i)*0.3}s`:''}">${b.delivered?'✓':b.highlight?'🟩':'🟦'}</text>`).join('')}
     ${nextT.pickups.map((id,i)=>`<text x="${backX+5+(i%2)*20}" y="${45-Math.floor(i/2)*17}" font-size="17" style="animation-delay:${i*0.12}s">🟥</text>`).join('')}
    </svg></span>`;
   const render=()=>{const total=[...load.values()].reduce((a,b)=>a+b,0);let i=0;
    el.innerHTML=truckSvg([...load].flatMap(([id,n])=>Array.from({length:n},()=>({highlight:i++>=total-nextT.dropoffs.length}))));};
   if(animate&&delivered.length&&shownLoad.size){
    el.innerHTML=truckSvg([...shownLoad].flatMap(([id,n])=>Array.from({length:n},(_,k)=>({delivered:k>=(load.get(id)||0)}))));
-   setTimeout(()=>{el.querySelectorAll('.delivered').forEach(n=>n.classList.add('snap'));setTimeout(render,450);},350);
+   setTimeout(()=>{el.querySelectorAll('.delivered').forEach(n=>n.classList.add('snap'));setTimeout(render,2200);},400);
   }else render();
   shownLoad=load;
  };

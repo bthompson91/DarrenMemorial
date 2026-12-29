@@ -332,6 +332,7 @@ async function initDriverMap(run,done){
   route.forEach((p,j)=>{const d=(p[0]-coord[0])**2+(p[1]-coord[1])**2;if(d<bestDist){bestDist=d;best=j;}});
   return best;
  });
+ refreshRouteLegs();
  map.fitBounds(boundsOf(route),{padding:40});
  const at=truckStopIndex();
  driverState.truckIndex=at;
@@ -342,7 +343,7 @@ function nextStopIndex(){if(!driverState)return -1;const{run,done,coords}=driver
 
 // Completed legs faded, current leg bright amber, rest normal.
 function refreshRouteLegs(){
- if(!driverState?.route||!driverState.map.getSource('route-done'))return;
+ if(!driverState?.route||!driverState.routeIndex.length||!driverState.map.getSource('route-done'))return;
  const{map,route,routeIndex}=driverState;
  const truckAt=truckStopIndex(),next=nextStopIndex();
  const seg=(a,b)=>a>=0&&b>=0&&b>a?route.slice(a,b+1).map(ll):[];

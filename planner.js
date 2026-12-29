@@ -353,10 +353,14 @@ async function initDriverMap(run,done){
   refreshRouteLegs();
  };
  if(map.loaded())drawRoute();else map.on('load',drawRoute);
+ // Monotonic: each stop matches a route point at or after the previous
+ // stop, so returning to base does not match the start of the route and
+ // wrap the final leg around the whole run.
+ let searchFrom=0;
  driverState.routeIndex=driverState.coords.map(coord=>{
-  if(!coord)return -1;let best=0,bestDist=Infinity;
-  route.forEach((p,j)=>{const d=(p[0]-coord[0])**2+(p[1]-coord[1])**2;if(d<bestDist){bestDist=d;best=j;}});
-  return best;
+  if(!coord)return -1;let best=searchFrom,bestDist=Infinity;
+  for(let j=searchFrom;j<route.length;j++){const d=(route[j][0]-coord[0])**2+(route[j][1]-coord[1])**2;if(d<bestDist){bestDist=d;best=j;}}
+  searchFrom=best;return best;
  });
  refreshRouteLegs();
  map.fitBounds(boundsOf(route),{padding:40});

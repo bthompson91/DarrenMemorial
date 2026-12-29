@@ -386,7 +386,7 @@ async function showVenueMap(index){
  const map=new maplibregl.Map({container:overlay.querySelector('.venue-map'),style:MAP_STYLE,center:hasPin?[q.lng,q.lat]:[144.96,-37.81],zoom:hasPin?17:12,attributionControl:{compact:true}});
  let marker=null;
  const readout=()=>{const p=marker?.getLngLat();overlay.querySelector('[data-coords]').textContent=p?p.lat.toFixed(6)+', '+p.lng.toFixed(6):'No pin yet. Click the map or search.';};
- const place=coord=>{if(marker)marker.setLngLat(ll(coord));else{const el=document.createElement('div');el.className='driver-next-pin';el.textContent='📍';marker=new maplibregl.Marker({element:el,draggable:true,anchor:'bottom'}).setLngLat(ll(coord)).addTo(map);marker.on('drag',readout);}readout();};
+ const place=coord=>{if(marker)marker.setLngLat(ll(coord));else{const el=document.createElement('div');el.className='driver-next-pin';el.innerHTML='<span></span>';marker=new maplibregl.Marker({element:el,draggable:true,anchor:'center',offset:[0,0]}).setLngLat(ll(coord)).addTo(map);marker.on('drag',readout);}readout();};
  // Head start from the venue name (a public place); the dock address often
  // does not geocode, and the pin gets dragged to the dock from there.
  if(hasPin)place([q.lat,q.lng]);else{const found=await geocodeStop(['',q.address||'','','',q.name],configStateName());if(found&&document.body.contains(overlay)){map.jumpTo({center:ll(found),zoom:17});place(found);}}

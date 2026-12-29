@@ -26,7 +26,7 @@ jobs:
       - name: Build static production files
         run: |
           mkdir -p _site/licenses _site/vendor
-          cp index.html planner.css planner.js scheduler.js holidays.js _site/
+          cp index.html planner.css planner.js scheduler.js holidays.js sw.js _site/
           cp vendor/jspdf.umd.min.js vendor/jspdf.plugin.autotable.min.js _site/vendor/
           cp vendor/jspdf.LICENSE vendor/jspdf-autotable.LICENSE _site/licenses/
           touch _site/.nojekyll

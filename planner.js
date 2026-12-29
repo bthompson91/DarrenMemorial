@@ -310,9 +310,14 @@ async function initDriverMap(run,done){
  if(!points.length)return;
  let route=points;
  if(points.length>1){
+  // Cache the route so a tablet that loaded the run online keeps the full
+  // route line, pins and truck working offline. Tiles still need internet
+  // (or the browser cache) - the lines draw over a blank map without them.
+  const routeKey='driver-route-'+points.map(p=>p.map(n=>n.toFixed(4)).join(',')).join(';');
+  try{const cached=JSON.parse(localStorage.getItem(routeKey));if(cached?.length>1)route=cached;}catch{}
   try{
    const data=await (await fetch('https://router.project-osrm.org/route/v1/driving/'+points.map(p=>p[1]+','+p[0]).join(';')+'?overview=full&geometries=geojson')).json();
-   if(data.routes?.[0]?.geometry?.coordinates?.length)route=data.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);
+   if(data.routes?.[0]?.geometry?.coordinates?.length){route=data.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);try{localStorage.setItem(routeKey,JSON.stringify(route));}catch{}}
   }catch{}
  }
  driverState.route=route;

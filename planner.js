@@ -209,6 +209,27 @@ async function scanDriverUpdate(){
   tick();
  }catch{status.textContent='Camera unavailable. Open the update link on this tablet instead, progress still carries over.';}
 }
+
+// Final stop ticked: confetti and a run-complete banner.
+function celebrate(){
+ const canvas=document.createElement('canvas');
+ canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999';
+ document.body.append(canvas);
+ const ctx=canvas.getContext('2d');canvas.width=innerWidth;canvas.height=innerHeight;
+ const colors=['#06b6d4','#16a34a','#1E3A5F','#f59e0b','#ec4899'];
+ const bits=Array.from({length:180},()=>({x:Math.random()*canvas.width,y:-20-Math.random()*canvas.height*0.5,w:6+Math.random()*8,h:8+Math.random()*10,vy:2+Math.random()*3,vx:-1.5+Math.random()*3,r:Math.random()*Math.PI,vr:-0.1+Math.random()*0.2,c:colors[Math.floor(Math.random()*colors.length)]}));
+ const banner=document.createElement('div');
+ banner.textContent='🎉 Run complete. Nice work.';
+ banner.style.cssText='position:fixed;top:18%;left:50%;transform:translateX(-50%);background:#15803d;color:#fff;font:700 28px system-ui;padding:16px 28px;border-radius:14px;z-index:10000;box-shadow:0 8px 30px rgba(0,0,0,.35)';
+ document.body.append(banner);
+ const start=performance.now();
+ const frame=t=>{
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.r+=b.vr;ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.r);ctx.fillStyle=b.c;ctx.fillRect(-b.w/2,-b.h/2,b.w,b.h);ctx.restore();}
+  if(t-start<3500)requestAnimationFrame(frame);else{canvas.remove();banner.remove();}
+ };
+ requestAnimationFrame(frame);
+}
 async function renderDriver(encoded){
  document.querySelector('header')?.remove();document.querySelector('nav')?.remove();document.querySelector('footer')?.remove();
  let run;try{run=await decodeDriver(encoded);
@@ -250,7 +271,7 @@ async function renderDriver(encoded){
    overlay.addEventListener('click',ev=>{if(ev.target.closest('[data-close]')||ev.target===overlay)overlay.remove();});
    return;
   }
-  const b=e.target.closest('.driver-tick');if(!b)return;const i=Number(b.dataset.i);if(done.has(i)){done.delete(i);delete ticks[i];}else{done.add(i);ticks[i]=Date.now();}saveTicks();b.textContent=done.has(i)?'✓':'';b.setAttribute('aria-pressed',String(done.has(i)));b.closest('.driver-stop').classList.toggle('done',done.has(i));refreshTimes();updateDriverMap(i);
+  const b=e.target.closest('.driver-tick');if(!b)return;const i=Number(b.dataset.i);if(done.has(i)){done.delete(i);delete ticks[i];}else{done.add(i);ticks[i]=Date.now();}saveTicks();b.textContent=done.has(i)?'✓':'';b.setAttribute('aria-pressed',String(done.has(i)));b.closest('.driver-stop').classList.toggle('done',done.has(i));refreshTimes();updateDriverMap(i);if(done.size===run.stops.length)celebrate();
  });
  initDriverMap(run,done);
 }

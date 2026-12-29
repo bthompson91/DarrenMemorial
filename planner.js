@@ -363,7 +363,13 @@ function updateDriverMap(changed){
  const zoom=()=>{
   // After the drive: frame the ticked stop (truck) and the next destination (pin).
   map.stop();
-  if(done.has(changed)){const pair=[coords[changed],target>=0?coords[target]:null].filter(Boolean);const apart=pair.length>1&&Math.hypot(pair[0][0]-pair[1][0],pair[0][1]-pair[1][1])>0.0005;if(apart)map.fitBounds(boundsOf(pair),{padding:60,maxZoom:16,duration:900});else if(pair.length)map.flyTo({center:ll(pair[0]),zoom:15,duration:900});}
+  if(done.has(changed)){const pair=[coords[changed],target>=0?coords[target]:null].filter(Boolean);
+   // Frame the whole leg, not just the endpoints: include every route point
+   // between the ticked stop and the next one (the Punt Road detour etc).
+   let frame=pair;
+   if(route&&target>=0&&routeIndex[changed]>=0&&routeIndex[target]>=0){const a=Math.min(routeIndex[changed],routeIndex[target]),b=Math.max(routeIndex[changed],routeIndex[target]);frame=[...pair,...route.slice(a,b+1)];}
+   const apart=frame.length>1&&frame.some(c=>Math.hypot(c[0]-frame[0][0],c[1]-frame[0][1])>0.0005);
+   if(apart)map.fitBounds(boundsOf(frame),{padding:60,maxZoom:16,duration:900});else if(pair.length)map.flyTo({center:ll(pair[0]),zoom:15,duration:900});}
   else if(route)map.fitBounds(boundsOf(route),{padding:40,duration:900});
  };
  if(!truck||truckAt<0||!coords[truckAt]){zoom();return;}

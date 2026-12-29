@@ -1,4 +1,4 @@
-# Darren Langsford Memorial Milkrun Generator
+# Milk Run Generator
 # Feature Bible
 Version 0.9 — 11 November 2026
 

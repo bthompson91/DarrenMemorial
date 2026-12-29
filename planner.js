@@ -305,7 +305,7 @@ async function renderDriver(encoded){
     <rect x="12" y="44" width="7" height="16" fill="#d1d5db" stroke="#6b7280"/>
     <circle cx="${backX-14}" cy="68" r="8" fill="#111827"/><circle cx="${trailerX+16}" cy="68" r="8" fill="#111827"/><circle cx="30" cy="68" r="8" fill="#111827"/>
     <circle cx="${backX-14}" cy="68" r="3.5" fill="#d1d5db"/><circle cx="${trailerX+16}" cy="68" r="3.5" fill="#d1d5db"/><circle cx="30" cy="68" r="3.5" fill="#d1d5db"/>
-    ${boxes.map((b,i)=>`${b.highlight?`<rect x="${backX-22-(i%cols)*19}" y="${32-Math.floor(i/cols)*17}" width="18" height="16" rx="3" fill="#c8ffc8"/>`:''}<text x="${backX-20-(i%cols)*19}" y="${45-Math.floor(i/cols)*17}" font-size="17" class="truck-box${b.delivered?' delivered':''}">${b.delivered?'✓':'📦'}</text>`).join('')}
+    ${boxes.map((b,i)=>`${b.highlight?`<rect x="${trailerX+4+Math.floor(i/3)*19}" y="${32-(i%3)*17}" width="18" height="16" rx="3" fill="#c8ffc8"/>`:''}<text x="${trailerX+6+Math.floor(i/3)*19}" y="${45-(i%3)*17}" font-size="17" class="truck-box${b.delivered?' delivered':''}">${b.delivered?'✓':'📦'}</text>`).join('')}
     ${nextT.pickups.map((id,i)=>`<rect x="${backX+3+(i%2)*20}" y="${32-Math.floor(i/2)*17}" width="18" height="16" rx="3" fill="#ffc8c8"/><text x="${backX+5+(i%2)*20}" y="${45-Math.floor(i/2)*17}" font-size="17">📦</text>`).join('')}
    </svg></span>`;
   const render=()=>{const drop=new Map();nextT.dropoffs.forEach(id=>drop.set(id,(drop.get(id)||0)+1));

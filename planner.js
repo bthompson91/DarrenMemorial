@@ -323,7 +323,12 @@ async function initDriverMap(run,done){
   map.addSource('route-current',{type:'geojson',data:empty});
   map.addLayer({id:'route-todo',type:'line',source:'route-todo',paint:{'line-color':'#1E3A5F','line-width':4,'line-opacity':0.55}});
   map.addLayer({id:'route-done',type:'line',source:'route-done',paint:{'line-color':'#9ca3af','line-width':4,'line-opacity':0.35}});
-  map.addLayer({id:'route-current',type:'line',source:'route-current',paint:{'line-color':'#f59e0b','line-width':7,'line-opacity':0.95}});
+  map.addLayer({id:'route-current',type:'line',source:'route-current',layout:{'line-cap':'round'},paint:{'line-color':'#06b6d4','line-width':7,'line-opacity':0.95}});
+  map.addLayer({id:'route-current-dash',type:'line',source:'route-current',layout:{'line-cap':'butt'},paint:{'line-color':'#16a34a','line-width':7,'line-opacity':0.95,'line-dasharray':[0,2,2]}});
+  // Barber pole: march the green dashes toward the next stop.
+  let dashStep=0;
+  const march=()=>{if(!document.body.contains(map.getContainer()))return;dashStep=(dashStep+0.08)%4;map.setPaintProperty('route-current-dash','line-dasharray',[dashStep,2,2-dashStep>0?2-dashStep:0.001,2].slice(0,3));requestAnimationFrame(march);};
+  requestAnimationFrame(march);
   refreshRouteLegs();
  };
  if(map.loaded())drawRoute();else map.on('load',drawRoute);

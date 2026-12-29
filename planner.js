@@ -318,10 +318,10 @@ async function initDriverMap(run,done){
  driverState.route=route;
  const drawRoute=()=>{if(map.getSource('route-todo'))return;
   const empty={type:'Feature',geometry:{type:'LineString',coordinates:[]}};
-  map.addSource('route-todo',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:route.map(ll)}}});
+  map.addSource('route-todo',{type:'geojson',lineMetrics:true,data:{type:'Feature',geometry:{type:'LineString',coordinates:route.map(ll)}}});
   map.addSource('route-done',{type:'geojson',data:empty});
   map.addSource('route-current',{type:'geojson',data:empty});
-  map.addLayer({id:'route-todo',type:'line',source:'route-todo',paint:{'line-color':'#1E3A5F','line-width':4,'line-opacity':0.55}});
+  map.addLayer({id:'route-todo',type:'line',source:'route-todo',paint:{'line-width':4,'line-opacity':0.9,'line-gradient':['interpolate',['linear'],['line-progress'],0,'#1E3A5F',1,'#bfbfbf']}});
   map.addLayer({id:'route-done',type:'line',source:'route-done',paint:{'line-color':'#9ca3af','line-width':4,'line-opacity':0.35}});
   map.addLayer({id:'route-current',type:'line',source:'route-current',layout:{'line-cap':'round'},paint:{'line-color':'#06b6d4','line-width':7,'line-opacity':0.95}});
  };

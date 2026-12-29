@@ -306,7 +306,7 @@ async function renderDriver(encoded){
     <circle cx="${backX-14}" cy="68" r="8" fill="#111827"/><circle cx="${trailerX+16}" cy="68" r="8" fill="#111827"/><circle cx="30" cy="68" r="8" fill="#111827"/>
     <circle cx="${backX-14}" cy="68" r="3.5" fill="#d1d5db"/><circle cx="${trailerX+16}" cy="68" r="3.5" fill="#d1d5db"/><circle cx="30" cy="68" r="3.5" fill="#d1d5db"/>
     ${boxes.map((b,i)=>`<text x="${trailerX+6+Math.floor(i/2)*19}" y="${45-(i%2)*17}" font-size="17" >${b.highlight?'🟩':'🟦'}</text>`).join('')}
-    ${Array.from({length:outside||nextT.pickups.length},(_,i)=>`<text x="${backX+5+(i%2)*20}" y="${45-Math.floor(i/2)*17}" font-size="17">🟥</text>`).join('')}
+    ${Array.from({length:outside||nextT.pickups.length},(_,i)=>`<text x="${backX+5+(i%2)*20}" y="${74-Math.floor(i/2)*17}" font-size="17">🟥</text>`).join('')}
    </svg></span>`;
   const total=[...load.values()].reduce((a,b)=>a+b,0);let i=0;
   el.innerHTML=done.size===0?truckSvg([],total):truckSvg([...load].flatMap(([id,n])=>Array.from({length:n},()=>({highlight:i++>=total-nextT.dropoffs.length}))));

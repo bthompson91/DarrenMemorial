@@ -286,18 +286,27 @@ async function renderDriver(encoded){
   const delivered=[...shownLoad].filter(id=>(load.get(id)||0)<shownLoad.get(id));
   const nextStop=run.stops.find((s,i)=>!done.has(i));
   const nextT=nextStop?stopTransfers(nextStop):{pickups:[],dropoffs:[]};
-  const truckSvg=boxes=>`<span class="truck-outline"><svg viewBox="0 0 150 52" width="235" height="82" aria-label="Truck load">
-    <rect x="46" y="4" width="72" height="34" fill="#e5e7eb" stroke="#374151" stroke-width="2"/>
-    <rect x="46" y="30" width="72" height="4" fill="#dc2626"/><rect x="46" y="34" width="72" height="3" fill="#1d4ed8"/>
-    <rect x="43" y="2" width="4" height="36" fill="#9ca3af"/>
-    <path d="M46 14 h-20 l-10 12 v12 h30 z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
-    <path d="M44 17 h-16 l-7 9 h23 z" fill="#93c5fd"/>
-    <rect x="14" y="28" width="6" height="10" fill="#d1d5db" stroke="#6b7280"/>
-    <circle cx="100" cy="44" r="6" fill="#111827"/><circle cx="62" cy="44" r="6" fill="#111827"/><circle cx="28" cy="44" r="6" fill="#111827"/>
-    <circle cx="100" cy="44" r="2.5" fill="#d1d5db"/><circle cx="62" cy="44" r="2.5" fill="#d1d5db"/><circle cx="28" cy="44" r="2.5" fill="#d1d5db"/>
-
-    ${boxes.map((b,i)=>`${b.highlight?`<rect x="${98-(i%6)*11}" y="${23-Math.floor(i/6)*13}" width="13" height="13" rx="3" fill="#c8ffc8"/>`:''}<text x="${100-(i%6)*11}" y="${34-Math.floor(i/6)*13}" font-size="12" class="truck-box${b.delivered?' delivered':''}">${b.delivered?'✓':'📦'}</text>`).join('')}
-    ${nextT.pickups.map((id,i)=>`<rect x="${120+(i%2)*14}" y="${23-Math.floor(i/2)*13}" width="13" height="13" rx="3" fill="#ffc8c8"/><text x="${122+(i%2)*14}" y="${34-Math.floor(i/2)*13}" font-size="12">📦</text>`).join('')}
+  const maxLoad=(()=>{const sim=new Map();let peak=0;
+   const picked=new Set(),deliveredIds=[];
+   run.stops.forEach(s=>{const t=stopTransfers(s);t.pickups.forEach(id=>picked.add(id));deliveredIds.push(...t.dropoffs);});
+   deliveredIds.forEach(id=>{if(!picked.has(id))sim.set(id,(sim.get(id)||0)+1);});
+   const total=()=>[...sim.values()].reduce((a,b)=>a+b,0);peak=total();
+   run.stops.forEach(s=>{const t=stopTransfers(s);
+    t.dropoffs.forEach(id=>{const n=(sim.get(id)||0)-1;if(n>0)sim.set(id,n);else sim.delete(id);});
+    t.pickups.forEach(id=>sim.set(id,(sim.get(id)||0)+1));peak=Math.max(peak,total());});
+   return peak;})();
+  const cols=Math.max(3,Math.ceil((maxLoad+2)/3)),trailerW=cols*19+12,trailerX=48,backX=trailerX+trailerW;
+  const truckSvg=boxes=>`<span class="truck-outline"><svg viewBox="0 0 ${backX+44} 78" width="${(backX+44)*1.55}" height="121" aria-label="Truck load">
+    <rect x="${trailerX}" y="2" width="${trailerW}" height="58" fill="#e5e7eb" stroke="#374151" stroke-width="2"/>
+    <rect x="${trailerX}" y="50" width="${trailerW}" height="5" fill="#dc2626"/><rect x="${trailerX}" y="55" width="${trailerW}" height="5" fill="#1d4ed8"/>
+    <rect x="44" y="0" width="5" height="60" fill="#9ca3af"/>
+    <path d="M48 26 h-22 l-12 16 v18 h34 z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+    <path d="M46 30 h-18 l-8 12 h26 z" fill="#93c5fd"/>
+    <rect x="12" y="44" width="7" height="16" fill="#d1d5db" stroke="#6b7280"/>
+    <circle cx="${backX-14}" cy="68" r="8" fill="#111827"/><circle cx="${trailerX+16}" cy="68" r="8" fill="#111827"/><circle cx="30" cy="68" r="8" fill="#111827"/>
+    <circle cx="${backX-14}" cy="68" r="3.5" fill="#d1d5db"/><circle cx="${trailerX+16}" cy="68" r="3.5" fill="#d1d5db"/><circle cx="30" cy="68" r="3.5" fill="#d1d5db"/>
+    ${boxes.map((b,i)=>`${b.highlight?`<rect x="${backX-22-(i%cols)*19}" y="${32-Math.floor(i/cols)*17}" width="18" height="16" rx="3" fill="#c8ffc8"/>`:''}<text x="${backX-20-(i%cols)*19}" y="${45-Math.floor(i/cols)*17}" font-size="17" class="truck-box${b.delivered?' delivered':''}">${b.delivered?'✓':'📦'}</text>`).join('')}
+    ${nextT.pickups.map((id,i)=>`<rect x="${backX+3+(i%2)*20}" y="${32-Math.floor(i/2)*17}" width="18" height="16" rx="3" fill="#ffc8c8"/><text x="${backX+5+(i%2)*20}" y="${45-Math.floor(i/2)*17}" font-size="17">📦</text>`).join('')}
    </svg></span>`;
   const render=()=>{const drop=new Map();nextT.dropoffs.forEach(id=>drop.set(id,(drop.get(id)||0)+1));
    el.innerHTML=truckSvg([...load].flatMap(([id,n])=>Array.from({length:n},()=>{const h=(drop.get(id)||0)>0;if(h)drop.set(id,drop.get(id)-1);return{highlight:h};})));};

@@ -280,9 +280,15 @@ async function renderDriver(encoded){
   const el=document.querySelector('[data-truck-load]');if(!el)return;
   const load=onboard();
   const delivered=[...shownLoad].filter(id=>!load.has(id));
-  const render=()=>{el.innerHTML='🚚'+[...load].map(()=>'<span class="truck-box">📦</span>').join('');};
+  const truckSvg=boxes=>`<span class="truck-outline"><svg viewBox="0 0 120 52" width="120" height="52" aria-label="Truck load">
+    <rect x="2" y="4" width="72" height="34" fill="none" stroke="#1E3A5F" stroke-width="3"/>
+    <path d="M74 16 h18 l12 12 v10 h-30 z" fill="none" stroke="#1E3A5F" stroke-width="3"/>
+    <circle cx="20" cy="44" r="6" fill="#1E3A5F"/><circle cx="58" cy="44" r="6" fill="#1E3A5F"/><circle cx="92" cy="44" r="6" fill="#1E3A5F"/>
+    ${boxes.map((b,i)=>`<text x="${8+(i%6)*11}" y="${34-Math.floor(i/6)*13}" font-size="12" class="truck-box${b.delivered?' delivered':''}">${b.delivered?'✓':'📦'}</text>`).join('')}
+   </svg></span>`;
+  const render=()=>{el.innerHTML=truckSvg([...load].map(()=>({})));};
   if(animate&&delivered.length&&shownLoad.size){
-   el.innerHTML='🚚'+[...shownLoad].map(id=>delivered.includes(id)?'<span class="truck-box delivered">✓</span>':'<span class="truck-box">📦</span>').join('');
+   el.innerHTML=truckSvg([...shownLoad].map(id=>({delivered:delivered.includes(id)})));
    setTimeout(()=>{el.querySelectorAll('.delivered').forEach(n=>n.classList.add('snap'));setTimeout(render,450);},350);
   }else render();
   shownLoad=load;

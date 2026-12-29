@@ -371,7 +371,7 @@ const ll=coord=>[coord[1],coord[0]]; // internal [lat,lng] -> MapLibre [lng,lat]
 function boundsOf(coords){const b=new maplibregl.LngLatBounds();coords.forEach(c=>b.extend(ll(c)));return b;}
 function pinElement(i,bg,isDone,isNext){
  const el=document.createElement('div');
- if(isNext){el.className='driver-next-pin';el.innerHTML='<span></span>';}
+ if(isNext){el.className='driver-next-pin';el.innerHTML='';el.style.display='none';}
  else{el.className='driver-pin'+(isDone?' done':'');if(bg&&!isDone)el.style.background=bg;el.textContent=isDone?'✓':String(i+1);}
  return el;
 }
@@ -454,6 +454,12 @@ async function initDriverMap(run,done){
    map.setPaintProperty('route-current','line-gradient',['interpolate',['linear'],['line-progress'],0,'#0891b2',a,'#06b6d4',b,'#a5f3fc',c,'#06b6d4',1,'#0891b2']);
    requestAnimationFrame(glow);};
   requestAnimationFrame(glow);
+  const nextCoord=()=>{const i=run.stops.findIndex((s,j)=>!done.has(j));return i>=0?driverState.coords[i]:null;};
+  const nc=nextCoord();
+  map.addSource('next-pin',{type:'geojson',data:{type:'Feature',geometry:{type:'Point',coordinates:nc?ll(nc):[0,0]}}});
+  map.addLayer({id:'next-pin',type:'circle',source:'next-pin',paint:{'circle-radius':13,'circle-color':'#e11d48','circle-stroke-width':3,'circle-stroke-color':'#ffffff'}});
+  map.addLayer({id:'next-pin-centre',type:'circle',source:'next-pin',paint:{'circle-radius':5,'circle-color':'#ffffff'}});
+  driverState.updateNextPin=()=>{const c=nextCoord();const src=map.getSource('next-pin');if(src)src.setData({type:'Feature',geometry:{type:'Point',coordinates:c?ll(c):[0,0]}});};
  };
  if(map.loaded())drawRoute();else map.on('load',drawRoute);
  // Monotonic: each stop matches a route point at or after the previous
@@ -493,7 +499,7 @@ function updateDriverMap(changed){
  const nextIdx=run.stops.findIndex((s,j)=>!done.has(j));pins.forEach((pin,j)=>{if(pin){const bg=/^#[0-9a-f]{6}$/i.test(run.stops[j][5])?run.stops[j][5]:'';refreshPin(pin,j,bg,done.has(j),j===nextIdx);}});
  const target=nextStopIndex();
  const truckAt=truckStopIndex();
- refreshRouteLegs();
+ refreshRouteLegs();driverState.updateNextPin?.();
  const zoom=()=>{
   // After the drive: frame the ticked stop (truck) and the next destination (pin).
   map.stop();

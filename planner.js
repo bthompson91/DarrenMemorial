@@ -216,7 +216,7 @@ function pinElement(i,bg,isDone,isNext){
  else{el.className='driver-pin'+(isDone?' done':'');if(bg&&!isDone)el.style.background=bg;el.textContent=isDone?'✓':String(i+1);}
  return el;
 }
-function refreshPin(pin,i,bg,isDone,isNext){const el=pin.getElement();const fresh=pinElement(i,bg,isDone,isNext);el.className=fresh.className;el.style.background=fresh.style.background;el.textContent=fresh.textContent;}
+function refreshPin(pin,i,bg,isDone,isNext){const el=pin.getElement();const fresh=pinElement(i,bg,isDone,isNext);el.className=fresh.className;el.style.background=fresh.style.background;el.textContent=fresh.textContent;pin.setOffset(isNext?[0,-20]:[0,0]);}
 // Loading dock pin editor: search or click to place, drag to the exact dock.
 async function showVenueMap(index){
  const q=S.config.venues[index];if(!q||!window.maplibregl)return;
@@ -293,8 +293,9 @@ function updateDriverMap(changed){
  const truckAt=truckStopIndex();
  const zoom=()=>{
   // After the drive: frame the ticked stop (truck) and the next destination (pin).
-  if(done.has(changed)){const pair=[coords[changed],target>=0?coords[target]:null].filter(Boolean);if(pair.length>1)map.fitBounds(boundsOf(pair),{padding:60,maxZoom:16});else if(pair.length)map.flyTo({center:ll(pair[0]),zoom:15});}
-  else if(route)map.fitBounds(boundsOf(route),{padding:40});
+  map.stop();
+  if(done.has(changed)){const pair=[coords[changed],target>=0?coords[target]:null].filter(Boolean);const apart=pair.length>1&&Math.hypot(pair[0][0]-pair[1][0],pair[0][1]-pair[1][1])>0.0005;if(apart)map.fitBounds(boundsOf(pair),{padding:60,maxZoom:16,duration:900});else if(pair.length)map.flyTo({center:ll(pair[0]),zoom:15,duration:900});}
+  else if(route)map.fitBounds(boundsOf(route),{padding:40,duration:900});
  };
  if(!truck||truckAt<0||!coords[truckAt]){zoom();return;}
  const fromIndex=driverState.truckIndex??truckAt;
@@ -307,14 +308,21 @@ function updateDriverMap(changed){
   if(routeIndex[fromIndex]>routeIndex[truckAt])path=[...path].reverse();
   path=[from,...path,to];
  }
+ // Distance-weighted so the truck moves at a steady speed along the route,
+ // not by point index (OSRM points cluster at corners).
+ const legs=path.slice(1).map((p,j)=>Math.hypot(p[0]-path[j][0],p[1]-path[j][1]));
+ const total=legs.reduce((a,b)=>a+b,0);
+ if(driverState.truckAnim)cancelAnimationFrame(driverState.truckAnim);
  const start=performance.now(),duration=1400;
  const step=now=>{
-  const t=Math.min(1,(now-start)/duration),pos=t*(path.length-1),j=Math.floor(pos),f=pos-j;
-  const p1=path[j],p2=path[Math.min(j+1,path.length-1)];
+  const t=Math.min(1,(now-start)/duration);
+  let want=t*total,j=0;
+  while(j<legs.length-1&&want>legs[j]){want-=legs[j];j++;}
+  const f=legs[j]?want/legs[j]:0,p1=path[j],p2=path[Math.min(j+1,path.length-1)];
   truck.setLngLat(ll([p1[0]+(p2[0]-p1[0])*f,p1[1]+(p2[1]-p1[1])*f]));
-  if(t<1)requestAnimationFrame(step);else zoom();
+  if(t<1)driverState.truckAnim=requestAnimationFrame(step);else{driverState.truckAnim=null;zoom();}
  };
- requestAnimationFrame(step);
+ driverState.truckAnim=requestAnimationFrame(step);
 }
 function downloadTransferBooklet(pages,date,runVehicle,scheduleTable,crewed=false){
  const {jsPDF}=window.jspdf||{};

@@ -457,8 +457,12 @@ async function initDriverMap(run,done){
   const nextCoord=()=>{const i=run.stops.findIndex((s,j)=>!done.has(j));return i>=0?driverState.coords[i]:null;};
   const nc=nextCoord();
   map.addSource('next-pin',{type:'geojson',data:{type:'Feature',geometry:{type:'Point',coordinates:nc?ll(nc):[0,0]}}});
-  map.addLayer({id:'next-pin',type:'circle',source:'next-pin',paint:{'circle-radius':13,'circle-color':'#e11d48','circle-stroke-width':3,'circle-stroke-color':'#ffffff'}});
-  map.addLayer({id:'next-pin-centre',type:'circle',source:'next-pin',paint:{'circle-radius':5,'circle-color':'#ffffff'}});
+  if(!map.hasImage('next-pin-icon')){const cv=document.createElement('canvas');cv.width=68;cv.height=84;const g=cv.getContext('2d');
+   g.beginPath();g.moveTo(34,82);g.bezierCurveTo(34,82,6,50,6,30);g.arc(34,30,28,Math.PI,0);g.bezierCurveTo(62,50,34,82,34,82);g.closePath();
+   g.fillStyle='#e11d48';g.fill();g.lineWidth=5;g.strokeStyle='#ffffff';g.stroke();
+   g.beginPath();g.arc(34,30,11,0,7);g.fillStyle='#ffffff';g.fill();
+   map.addImage('next-pin-icon',g.getImageData(0,0,68,84),{pixelRatio:2});}
+  map.addLayer({id:'next-pin',type:'symbol',source:'next-pin',layout:{'icon-image':'next-pin-icon','icon-anchor':'bottom','icon-allow-overlap':true}});
   driverState.updateNextPin=()=>{const c=nextCoord();const src=map.getSource('next-pin');if(src)src.setData({type:'Feature',geometry:{type:'Point',coordinates:c?ll(c):[0,0]}});};
  };
  if(map.loaded())drawRoute();else map.on('load',drawRoute);

@@ -139,8 +139,8 @@ async function decodeDriver(encoded){
  let json;if(format==='1')json=window.DecompressionStream?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).text():pako.inflate(bytes,{to:'string'});else json=new TextDecoder().decode(bytes);
  return C.parseDriverPayload(JSON.parse(json));
 }
-function drawQr(canvas,content){
- const qr=qrcode(0,'M');qr.addData(content);qr.make();
+function drawQr(canvas,content,type){
+ const qr=qrcode(type||0,'M');qr.addData(content);qr.make();
  const count=qr.getModuleCount(),quiet=4,scale=Math.max(4,Math.floor(720/(count+quiet*2)));
  canvas.width=canvas.height=(count+quiet*2)*scale;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#000';
@@ -334,7 +334,7 @@ async function renderDriver(encoded){
    const overlay=document.createElement('div');overlay.className='driver-qr-overlay';
    overlay.innerHTML=`<div class="driver-qr"><h2>Call ${E(call.dataset.site)}</h2><p>Scan with your phone camera, or tap to call ${E(call.dataset.phone)}.</p><canvas></canvas><p><a class="driver-call-link" href="tel:${E(call.dataset.phone)}">📞 Call ${E(call.dataset.phone)}</a></p><p><button type="button" data-close>Close</button></p></div>`;
    document.body.append(overlay);
-   drawQr(overlay.querySelector('canvas'),'tel:'+call.dataset.phone);
+   requestAnimationFrame(()=>drawQr(overlay.querySelector('canvas'),'tel:'+call.dataset.phone,4));
    overlay.addEventListener('click',ev=>{if(ev.target.closest('[data-close]')||ev.target===overlay)overlay.remove();});
    return;
   }

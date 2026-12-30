@@ -183,7 +183,7 @@ function showDriverQr(title,url){
 // a QR (opening the link shows the run page, whose own QR is in the share
 // sheet flow) and the tablet scans it here. Progress carries over by stop
 // identity in renderDriver, so nothing ticked is lost.
-async function scanDriverUpdate(){
+async function scanDriverUpdate(){try{const el=document.documentElement;if(!document.fullscreenElement&&!document.webkitFullscreenElement){if(el.requestFullscreen)await el.requestFullscreen().catch(()=>{});else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();}}catch{}
  const overlay=document.createElement('div');overlay.className='driver-qr-overlay';
  overlay.innerHTML=`<div class="driver-qr"><h2>Scan update QR</h2><p>Point the camera at the QR code on the phone. Ticked stops stay ticked.</p><video playsinline style="width:100%;border-radius:10px"></video><p data-scan-status>Starting camera…</p><p><button type="button" data-close>Cancel</button></p></div>`;
  document.body.append(overlay);

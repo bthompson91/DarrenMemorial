@@ -64,3 +64,11 @@ to{opacity:1;transform:none}}
 .driver-next-pin{width:34px;height:34px;pointer-events:none}.driver-next-pin span{display:block;width:26px;height:26px;margin:2px auto;background:#e11d48;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 5px rgba(0,0,0,.45)}.driver-next-pin span::after{content:'';display:block;width:10px;height:10px;margin:5px;background:#fff;border-radius:50%}
 
 .approach-pin{width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.45)}
+
+.driver-layout{height:calc(100vh - 150px);height:calc(100dvh - 150px)}
+.driver-clock{flex-wrap:wrap;font-size:clamp(28px,4.5vw,52px);min-width:0}
+.truck-outline{max-width:48%;height:auto}
+:fullscreen .driver{height:100vh;height:100dvh}
+:-webkit-full-screen .driver{height:100vh;margin:0;border:0;border-radius:0;display:flex;flex-direction:column}
+:-webkit-full-screen main{padding:0}
+:-webkit-full-screen .driver-layout{flex:1;height:auto;min-height:0}

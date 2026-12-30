@@ -235,7 +235,7 @@ function celebrate(){
  requestAnimationFrame(frame);
 }
 async function renderDriver(encoded){
- document.querySelector('header')?.remove();document.querySelector('nav')?.remove();document.querySelector('footer')?.remove();
+ document.querySelector('header')?.remove();document.querySelector('nav')?.remove();document.querySelector('footer')?.remove();document.body.classList.add('pseudo-full');
  let run;try{run=await decodeDriver(encoded);
   // Merge consecutive same-site stops (Return to base/Unload + End of run).
   run.stops=run.stops.reduce((acc,s)=>{const prev=acc[acc.length-1];

@@ -175,7 +175,7 @@ function showDriverQr(title,url){
  const overlay=document.createElement('div');overlay.className='driver-qr-overlay';
  overlay.innerHTML=`<div class="driver-qr"><h2>${E(title)}</h2><p>Driver scans this with the iPad camera. The day loads ready to tick off, and tapping a venue opens Apple Maps directions. For a mid-run update, send the link to the driver's phone; they open it, show this QR, and tap Scan update QR on the tablet. Ticked stops stay ticked.</p><canvas></canvas><p>${E(url)}</p><button type="button" data-share>Send link</button> <button type="button" data-copy>Copy link</button> <button type="button" data-close>Close</button></div>`;
  document.body.append(overlay);
- drawQr(overlay.querySelector('canvas'),url);
+ drawQr(overlay.querySelector('canvas'),url.slice(url.indexOf('#')));
  overlay.addEventListener('click',async e=>{if(e.target.closest('[data-close]')||e.target===overlay)overlay.remove();else if(e.target.closest('[data-share]')){try{if(navigator.share)await navigator.share({title,text:'Updated run: '+title,url});else{await navigator.clipboard.writeText(url);message('Driver link copied.');}}catch{}}else if(e.target.closest('[data-copy]')){try{await navigator.clipboard.writeText(url);message('Driver link copied.');}catch{message('Copy blocked; select the link text instead.');}}});
 }
 

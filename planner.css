@@ -77,3 +77,6 @@ body.pseudo-full{overflow:hidden}
 body.pseudo-full main{padding:0}
 body.pseudo-full .driver{position:fixed;inset:0;z-index:50;background:#fff;height:100vh;height:100dvh;margin:0;border:0;border-radius:0;display:flex;flex-direction:column}
 body.pseudo-full .driver-layout{flex:1;height:auto;min-height:0}
+
+.driver-home{display:flex;align-items:center;justify-content:center;height:90vh;height:90dvh}
+.driver-home button{font-size:34px;font-weight:800;padding:36px 48px;border-radius:18px;background:#1E3A5F;color:#fff;border:0}

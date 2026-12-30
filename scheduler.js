@@ -387,11 +387,14 @@ ${items.map(values=>courierRow(values.map(value=>cell(value)),itemWidths,600)).j
 // Driver page payload: the run front page packed into a QR/link. Short keys
 // keep the URL small. Stops are [time, site, detail, contact, address, colour, coords].
 const DRIVER_COLOURS=['#00598a','#ffc864','#e6c8fa','#ffc8c8','#c8ffc8','#c8dcff','#dcdcdc'];
-const packCoords=v=>{const c=driverCoords(v);return c?c.map(n=>n.toFixed(5)).join(','):String(v||'');};
+const packCoords=(v,dp=5)=>{const c=driverCoords(v);return c?c.map(n=>n.toFixed(dp)).join(','):String(v||'');};
+const packTime=v=>{const m=driverMinutes(v);return m===null?String(v||''):m.toString(36);};
+const packContact=v=>String(v||'').replace(/\b04(\d{2})[ ]?(\d{3})[ ]?(\d{3})\b/g,'$1$2$3');
+const unpackContact=v=>String(v||'').replace(/\b(\d{2})(\d{3})(\d{3})\b/g,'04$1 $2 $3');
 const packDetail=v=>String(v||'').replace(/\bPickup\b/gi,'P').replace(/\bDrop-?off\b/gi,'D').replace(/\bT(\d{5,})\b/g,'$1');
 const unpackDetail=v=>String(v||'').replace(/(^|\n)P(?=[:\s])/g,'$1PICKUP').replace(/(^|\n)D(?=[:\s])/g,'$1DROPOFF').replace(/\b(\d{5,})\b/g,'T$1');
-function driverPayload(title,stops,state){return {t:String(title||''),st:String(state||''),s:stops.map(r=>{const coords=packCoords(r[6]);return [String(r[0]??''),String(r[1]??''),packDetail(r[2]),String(r[3]??''),coords?'':String(r[4]??''),DRIVER_COLOURS.includes(String(r[5]).toLowerCase())?String(DRIVER_COLOURS.indexOf(String(r[5]).toLowerCase())):String(r[5]??''),coords,packCoords(r[7])];})};}
-function parseDriverPayload(value){if(!value||typeof value!=='object'||typeof value.t!=='string'||!Array.isArray(value.s)||!value.s.length)throw Error('Driver link data is not a run.');const stops=value.s.map(r=>{if(!Array.isArray(r)||r.length<4||r.length>8||r.some(c=>typeof c!=='string'))throw Error('Driver link data is not a run.');const s=[...r,'','','',''].slice(0,8);s[2]=unpackDetail(s[2]);if(/^\d$/.test(s[5]))s[5]=DRIVER_COLOURS[Number(s[5])]||'';return s;});return {title:value.t,state:typeof value.st==='string'?value.st:'',stops};}
+function driverPayload(title,stops,state){return {t:String(title||''),st:String(state||''),s:stops.map(r=>{const coords=packCoords(r[6]);return [packTime(r[0]),String(r[1]??''),packDetail(r[2]),packContact(r[3]),coords?'':String(r[4]??''),DRIVER_COLOURS.includes(String(r[5]).toLowerCase())?String(DRIVER_COLOURS.indexOf(String(r[5]).toLowerCase())):String(r[5]??''),coords,packCoords(r[7],4)];})};}
+function parseDriverPayload(value){if(!value||typeof value!=='object'||typeof value.t!=='string'||!Array.isArray(value.s)||!value.s.length)throw Error('Driver link data is not a run.');const stops=value.s.map(r=>{if(!Array.isArray(r)||r.length<4||r.length>8||r.some(c=>typeof c!=='string'))throw Error('Driver link data is not a run.');const s=[...r,'','','',''].slice(0,8);s[2]=unpackDetail(s[2]);s[3]=unpackContact(s[3]);if(!s[0].includes(':')&&/^[0-9a-z]{2,3}$/i.test(s[0]))s[0]=driverTime(parseInt(s[0],36));if(/^\d$/.test(s[5]))s[5]=DRIVER_COLOURS[Number(s[5])]||'';return s;});return {title:value.t,state:typeof value.st==='string'?value.st:'',stops};}
 // Driver view clock maths: planned stop times as minutes, early ticks pull
 // the remaining stops earlier by the same amount.
 function driverMinutes(value){const match=String(value||'').match(/^(\d{1,2}):(\d{2})/);return match?Number(match[1])*60+Number(match[2]):null;}
